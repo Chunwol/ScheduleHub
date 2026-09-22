@@ -1,0 +1,11 @@
+[
+  {"path":"bundled-model/models/gemma3-1b-it-int4.task","bytes":554661243,"sha256":"e3d981c01aeaaac69a84ffa0d4be13281b3176731063f1bea1c9fe6887bd9dee"},
+  {"path":"bundled-ocr/ocr/det/inference.onnx","bytes":4826518,"sha256":"a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d"},
+  {"path":"bundled-ocr/ocr/det/inference.yml","bytes":903,"sha256":"98069072e1b6b37d727fd9d9f11725faa46d6ea0de012f2ed26caea011c37699"},
+  {"path":"bundled-ocr/ocr/rec/inference.onnx","bytes":13418787,"sha256":"92f0b7785e64fc9090106a241cf4c1eb97472824558272751b88a2a4476d3a08"},
+  {"path":"bundled-ocr/ocr/rec/inference.yml","bytes":96039,"sha256":"f757fa1c40e99edcf27e9cce879b93eb2a51fa46f5ef39095689b8c37dd75998"},
+  {"path":"bundled-ocr/ocr/digits/inference.onnx","bytes":7848423,"sha256":"b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f"},
+  {"path":"bundled-ocr/ocr/digits/inference.yml","bytes":3964,"sha256":"27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067"},
+  {"path":"bundled-ocr/ocr/LICENSE-PaddleOCR.txt","bytes":11577,"sha256":"8ae60061cdd89d5b70a5d71b2816ecc0da0bee21947688bff4b39928512a45af"},
+  {"path":"bundled-ocr/ocr/provenance.json","bytes":2424,"sha256":"74f7e87818669a04e2cfef14441f04e98cbc469a43b2a2dc4fb9cc44705505ca"}
+]
