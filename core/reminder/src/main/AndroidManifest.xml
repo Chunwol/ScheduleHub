@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 안드로이드 13 부터는 알림을 띄우려면 사용자 허락이 필요하다 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>
