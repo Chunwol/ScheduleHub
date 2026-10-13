@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.moa.schedulehub.core.data.createWorkspaceRepository
 import com.moa.schedulehub.core.llm.ActivityExtractor
 import com.moa.schedulehub.core.llm.ActivityEventExtractor
+import com.moa.schedulehub.core.llm.CategoryGuesser
 import com.moa.schedulehub.core.llm.OcrFieldCorrector
 import com.moa.schedulehub.core.model.*
 import com.moa.schedulehub.feature.capture.CaptureEntryPoint
@@ -29,7 +30,7 @@ enum class AiOutcome { COMPLETE, DRAFT_ONLY, SKIPPED }
 data class ImportState(
     val stage: Int=0, val working: Boolean=false, val refining: Boolean=false, val saving: Boolean=false,
     val sourceUri: String?=null, val input: String="", val raw: String="", val title: String="",val summary: String="",val link: String?=null,
-    val activityTitle: String="",val kind: ActivityKind=ActivityKind.OTHER,val destination: Destination=Destination.NEW,val activityId: Long?=null,
+    val activityTitle: String="",val category: Category=Category.ETC,val destination: Destination=Destination.NEW,val activityId: Long?=null,
     val titleEdited: Boolean=false, val activityTitleEdited: Boolean=false,
     val rows: List<ImportRow> = emptyList(),val workspace: Workspace=Workspace(),val error: String?=null,val notice: String?=null,
     val saved: Boolean=false,
@@ -50,7 +51,7 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
     fun destination(value: Destination,id: Long?=null){mutable.update{it.copy(destination=value,activityId=id,error=null,
         rows=if(value!=it.destination||id!=it.activityId)it.rows.map{row->row.copy(event=row.event.copy(id=0))}else it.rows)}}
     fun activityName(value: String){mutable.update{ImportDraftNames.activityEdited(it,value)}}
-    fun activityKind(value: ActivityKind){mutable.update{it.copy(kind=value)}}
+    fun activityCategory(value: Category){mutable.update{it.copy(category=value)}}
     fun input(value: String){mutable.update{it.copy(input=value)}}
     fun sourceTitle(value: String){mutable.update{ImportDraftNames.sourceEdited(it,value)}}
     fun setImage(uri: Uri){job?.cancel();generation++;mutable.update{ImportDraftNames.newSource(it).copy(sourceUri=uri.toString(),document=null,working=false,refining=false,aiOutcome=null,notice=null,progress=null,raw="",summary="",rows=emptyList(),stage=0,error=null)}}
@@ -105,7 +106,7 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
                 fun schedule(e: ExtractedEvent)=ScheduleEvent(title=e.title.orEmpty().ifBlank{"일정"},startAt=e.startAt,endAt=e.endAt,place=e.place,category=e.category,link=link,
                     timeSpecified=e.timeSpecified ?: recognized.lines.any{line->e.startAt?.toLocalDate() in com.moa.schedulehub.core.llm.KoreanDateParser.mentionedDates(line.text) && ActivityExtractor.hasTime(line.text)})
                 mutable.update{ImportDraftNames.automatic(it,quick.title).copy(stage=1,working=false,refining=recognized.text.isNotBlank(),sourceUri=uri?.toString(),raw=recognized.sourceTexts.distinct().takeIf{it.size>1}?.joinToString("\n\n--- 다른 인식기의 원문 ---\n\n") ?: recognized.text,
-                    progress=null,kind=if(it.kind==ActivityKind.OTHER)ActivityKind.guess(recognized.text)else it.kind,
+                    progress=null,category=if(it.category==Category.ETC)CategoryGuesser.guess(recognized.text)else it.category,
                     rows=if(recognized.isEmpty)emptyList()else quick.events.map{e->ImportRow(schedule(e),selected=!e.needsReview)},link=link,
                     notice=documentText?.notice ?: if(recognized.isEmpty)"읽힌 글자가 없어도 원본 자료를 저장하거나 일정을 직접 입력할 수 있어요." else if(quick.events.any{it.needsReview})"원문에 선택일 또는 미확정 일정이 있어 선택을 비워 두었어요. 날짜를 확인해 선택해 주세요." else "원문과 날짜를 확인해 주세요. 지금 수정하거나 저장할 수 있어요.")}
                 if(recognized.isEmpty)return@launch
@@ -133,7 +134,7 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
         if(current.saving || current.working)return
         val activity=when(current.destination){
             Destination.STANDALONE->null
-            Destination.NEW->ActivityFolder(title=current.activityTitle.trim(),kind=current.kind)
+            Destination.NEW->ActivityFolder(title=current.activityTitle.trim(),category=current.category)
             Destination.EXISTING->current.workspace.activities.firstOrNull{it.id==current.activityId}
         }
         if(current.destination==Destination.NEW && activity?.title.isNullOrBlank()){mutable.update{it.copy(error="활동 이름을 입력해 주세요")};return}
@@ -159,10 +160,10 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
         val s=state.value
         out.putString("import",JSONObject().apply{
             put("stage",s.stage);put("uri",s.sourceUri);put("input",s.input);put("raw",s.raw);put("title",s.title);put("summary",s.summary);put("link",s.link)
-            put("activityTitle",s.activityTitle);put("kind",s.kind.name);put("destination",s.destination.name);put("activityId",s.activityId)
+            put("activityTitle",s.activityTitle);put("category",s.category.name);put("destination",s.destination.name);put("activityId",s.activityId)
             put("titleEdited",s.titleEdited);put("activityTitleEdited",s.activityTitleEdited)
             put("documentUri",s.document?.uri);put("documentName",s.document?.name);put("documentMime",s.document?.mime)
-            put("rows",JSONArray().apply{s.rows.forEach{row->put(JSONObject().apply{val e=row.event;put("id",e.id);put("title",e.title);put("start",e.startAt?.toString());put("end",e.endAt?.toString());put("place",e.place);put("memo",e.memo);put("link",e.link);put("timed",e.timeSpecified);put("selected",row.selected)})}})
+            put("rows",JSONArray().apply{s.rows.forEach{row->put(ImportRowState.write(row))}})
         }.toString())
     }
     fun restore(bundle: Bundle) {
@@ -171,10 +172,9 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
             fun str(key: String)=obj.optString(key).takeUnless{it.isBlank()||it=="null"}
             val rows=obj.optJSONArray("rows") ?: JSONArray()
             mutable.update{it.copy(stage=obj.optInt("stage"),document=str("documentUri")?.let{uri->ImportedDocument(uri,str("documentName") ?: "첨부 파일",str("documentMime") ?: "application/octet-stream")},sourceUri=str("uri"),input=str("input").orEmpty(),raw=str("raw").orEmpty(),title=str("title").orEmpty(),summary=str("summary").orEmpty(),link=str("link"),
-                activityTitle=str("activityTitle").orEmpty(),kind=ActivityKind.valueOf(str("kind") ?: "OTHER"),destination=Destination.valueOf(str("destination") ?: "NEW"),activityId=obj.optLong("activityId").takeIf{n->n!=0L},
+                activityTitle=str("activityTitle").orEmpty(),category=Category.parse(str("category")) ?: Category.ETC,destination=Destination.valueOf(str("destination") ?: "NEW"),activityId=obj.optLong("activityId").takeIf{n->n!=0L},
                 titleEdited=obj.optBoolean("titleEdited",!str("title").isNullOrBlank()),activityTitleEdited=obj.optBoolean("activityTitleEdited",!str("activityTitle").isNullOrBlank()),
-                rows=(0 until rows.length()).map{i->val row=rows.getJSONObject(i);fun value(key: String)=row.optString(key).takeUnless{v->v.isBlank()||v=="null"}
-                    ImportRow(ScheduleEvent(id=row.optLong("id"),title=row.optString("title"),startAt=value("start")?.let(LocalDateTime::parse),endAt=value("end")?.let(LocalDateTime::parse),place=value("place"),memo=value("memo"),link=value("link"),timeSpecified=row.optBoolean("timed")),row.optBoolean("selected",true),true)})}
+                rows=(0 until rows.length()).map{i->ImportRowState.read(rows.getJSONObject(i))})}
         }.onFailure{mutable.update{it.copy(error="작성하던 자료를 복원하지 못했어요. 다시 추가해 주세요")}}
     }
 }

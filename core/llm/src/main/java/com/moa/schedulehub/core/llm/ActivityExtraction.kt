@@ -65,7 +65,7 @@ object ActivityExtractor {
                 // 공모전 표지의 유일한 날짜 범위와 '접수' 안내가 함께 있는 경우.
                 // 여러 날짜 역할이 섞였으면 이 추론을 하지 않는다.
                 if(ScheduleSemantics.role(context)==ScheduleRole.UNKNOWN && found.end!=null &&
-                    overall.category==Category.CONTEST && (!hasTime(part) || Regex("까지|마감").containsMatchIn(part)) &&
+                    overall.category.isContestLike && (!hasTime(part) || Regex("까지|마감").containsMatchIn(part)) &&
                     (lines.count { !ScheduleSemantics.nonEvent(it) && ScheduleSemantics.role(it)!=ScheduleRole.NOTICE && KoreanDateParser.mentionedDates(it,reference).isNotEmpty() }==1 ||
                         (Regex("접수방법|신청방법").containsMatchIn(source.text.replace(" ","")) &&
                             lines.count { ScheduleSemantics.role(it)==ScheduleRole.UNKNOWN && KoreanDateParser.parse(it,reference).end!=null }==1)))context="접수기간 $part"

@@ -14,6 +14,7 @@ sealed interface EventValidation {
 
     sealed class Invalid(val message: String) : EventValidation {
         data object BlankTitle : Invalid("제목을 입력하세요.")
+        data object MissingStart : Invalid("시작일을 입력하세요.")
         data object EndNotAfterStart : Invalid("종료 일시는 시작 일시보다 늦어야 합니다.")
     }
 }
@@ -43,22 +44,28 @@ object EventRules {
     const val MIN_CONTAINED_LENGTH = 3
 
     /**
-     * 제목이 비었거나 종료가 시작보다 늦지 않으면 저장을 막는다.
+     * 제목과 시작일은 꼭 있어야 하고, 종료는 시작보다 늦어야 한다.
      *
-     * 날짜가 없는 일정은 막지 않는다. 포스터에서 날짜를 못 읽어도 일단 담아 두고
-     * 나중에 채우는 쓰임이 있어서다. 같은 이유로 종료만 있고 시작이 없는 경우도 통과시킨다.
-     * 제목을 먼저 따지는 건, 둘 다 틀렸을 때 더 기본적인 것부터 고치게 하려는 것이다.
+     * 시작일이 없는 일정은 DB 에도 들어가지 않는다. 포스터에서 날짜를 못 읽은 초안은
+     * 사용자가 날짜를 채워야 저장된다.
+     * 제목을 먼저 따지는 건, 여러 개가 틀렸을 때 더 기본적인 것부터 고치게 하려는 것이다.
      */
     fun validate(title: String, startAt: LocalDateTime?, endAt: LocalDateTime?): EventValidation =
         when {
             title.isBlank() -> EventValidation.Invalid.BlankTitle
-            startAt != null && endAt != null && !endAt.isAfter(startAt) ->
-                EventValidation.Invalid.EndNotAfterStart
+            startAt == null -> EventValidation.Invalid.MissingStart
+            endAt != null && !endAt.isAfter(startAt) -> EventValidation.Invalid.EndNotAfterStart
             else -> EventValidation.Valid
         }
 
-    fun validate(event: ScheduleEvent): EventValidation =
-        validate(event.title, event.startAt, event.endAt)
+    fun validate(event: ScheduleEvent): EventValidation {
+        val start = event.startAt?.let { if (event.timeSpecified) it else it.toLocalDate().atStartOfDay() }
+        val end = event.endAt?.let {
+            // 시간 선택을 비워 둔 종료일은 그날 끝까지다.
+            if (event.endTimeSpecified) it else it.toLocalDate().atTime(java.time.LocalTime.MAX)
+        }
+        return validate(event.title, start, end)
+    }
 
     /**
      * 같은 포스터를 두 번 찍어 저장했을 법한지.

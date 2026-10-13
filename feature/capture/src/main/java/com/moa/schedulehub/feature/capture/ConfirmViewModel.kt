@@ -58,11 +58,14 @@ class ConfirmViewModel(
         val startAt: LocalDateTime? = null,
         val endAt: LocalDateTime? = null,
         val timeSpecified: Boolean = false,
+        val endTimeSpecified: Boolean = false,
         val place: String = "",
         val memo: String = "",
         val category: Category = Category.ETC,
         /** 포스터의 QR 이나 글자에서 찾은 신청 링크 */
         val link: String? = null,
+        /** 일정이 속한 활동. null 이면 활동 없이 일정만 등록한다 */
+        val activityId: Long? = null,
         /** 뒤에서 모델이 다듬는 중. 화면은 이미 쓸 수 있는 상태다 */
         val refining: Boolean = false,
         /** 0 이 아니면 이미 저장된 일정을 고치는 중 */
@@ -82,7 +85,7 @@ class ConfirmViewModel(
 
         /** 날짜를 못 뽑았으면 화면에서 눈에 띄게 표시한다 */
         val needsDateInput: Boolean get() = startAt == null
-        val canSave: Boolean get() = title.isNotBlank() && !isBusy
+        val canSave: Boolean get() = title.isNotBlank() && startAt != null && !isBusy
         val isEditing: Boolean get() = editingId != 0L
     }
 
@@ -147,10 +150,12 @@ class ConfirmViewModel(
                     imageUri = event.imageUri?.let(Uri::parse),
                     sourceText = event.sourceText.orEmpty(),
                     link = event.link,
+                    activityId = event.activityId,
                     title = event.title,
                     startAt = event.startAt,
                     endAt = event.endAt,
                     timeSpecified = event.timeSpecified,
+                    endTimeSpecified = event.endTimeSpecified,
                     place = event.place.orEmpty(),
                     memo = event.memo.orEmpty(),
                     category = event.category,
@@ -198,9 +203,11 @@ class ConfirmViewModel(
         title = if (Field.TITLE in edited) title else draft.title ?: title,
         startAt = if (Field.START in edited) startAt else draft.startAt ?: startAt,
         endAt = if (Field.END in edited) endAt else draft.endAt ?: endAt,
-        timeSpecified = if (Field.START in edited || Field.END in edited) timeSpecified
+        timeSpecified = if (Field.START in edited) timeSpecified
             else draft.timeSpecified ?: draft.startAt?.toLocalTime()?.let { it != java.time.LocalTime.MIDNIGHT }
                 ?: timeSpecified,
+        endTimeSpecified = if (Field.END in edited || draft.endAt == null) endTimeSpecified
+            else draft.endAt?.toLocalTime()?.let { it != java.time.LocalTime.MIDNIGHT && it != java.time.LocalTime.of(23, 59) } ?: false,
         place = if (Field.PLACE in edited) place else draft.place ?: place,
         category = if (Field.CATEGORY in edited) category else draft.category,
         // 모델이 요약해 주면 메모 칸 초안으로 넣는다
@@ -234,19 +241,27 @@ class ConfirmViewModel(
     }
 
     // 날짜·시각 선택기의 확인 콜백만 연결한다. 같은 00:00을 골라도 명시한 시각이다.
-    fun onStartChanged(v: LocalDateTime?) {
+    fun onStartChanged(v: LocalDateTime?, timeSpecified: Boolean = v != null) {
         edited += Field.START
-        _uiState.update { it.copy(startAt = v, timeSpecified = v != null, isPast = isPast(v)) }
+        _uiState.update { it.copy(startAt = v, timeSpecified = v != null && timeSpecified, isPast = isPast(v)) }
     }
 
-    fun onEndChanged(v: LocalDateTime?) {
+    fun onEndChanged(v: LocalDateTime?, timeSpecified: Boolean = v != null) {
         edited += Field.END
-        _uiState.update { it.copy(endAt = v, timeSpecified = v != null || it.timeSpecified) }
+        _uiState.update { it.copy(endAt = v, endTimeSpecified = v != null && timeSpecified) }
     }
 
     fun onMemoChanged(v: String) = change(Field.MEMO, _uiState.value.memo, v) {
         _uiState.update { it.copy(memo = v) }
     }
+
+    fun onLinkChanged(v: String) = _uiState.update { it.copy(link = v.trim().ifBlank { null }) }
+
+    /**
+     * 일정을 다른 활동으로 옮기거나(id), 활동에서 빼서 일정만 남긴다(null).
+     * 원본 자료는 저장할 때 저장소가 같은 활동으로 맞춘다.
+     */
+    fun onActivityChanged(id: Long?) = _uiState.update { it.copy(activityId = id) }
 
     fun consumeError() = _uiState.update { it.copy(errorMessage = null) }
 
@@ -263,7 +278,7 @@ class ConfirmViewModel(
 
         // 검사를 먼저 한다. 버튼이 비활성이라 못 누를 뿐 다른 곳에서도 부를 수 있고,
         // 아무 일도 안 일어나면 사용자는 왜 저장이 안 되는지 알 길이 없다
-        val validation = EventRules.validate(s.title.trim(), s.startAt, s.endAt)
+        val validation = EventRules.validate(s.toEvent())
         if (validation is EventValidation.Invalid) {
             _uiState.update { it.copy(errorMessage = validation.message) }
             return
@@ -310,15 +325,19 @@ class ConfirmViewModel(
             startAt = startAt,
             endAt = endAt,
             timeSpecified = timeSpecified,
-            activityId = original?.activityId,
+            endTimeSpecified = endTimeSpecified,
+            activityId = activityId,
             sourceId = original?.sourceId,
-            activityTitle = original?.activityTitle,
-            activityColor = original?.activityColor,
-            activityStatus = original?.activityStatus,
+            // 표시용 값이다. 활동을 바꿨으면 저장한 뒤 저장소가 새 활동의 값으로 채운다
+            activityTitle = original?.activityTitle?.takeIf { original.activityId == activityId },
+            activityColor = original?.activityColor?.takeIf { original.activityId == activityId },
+            activityStatus = original?.activityStatus?.takeIf { original.activityId == activityId },
             place = place.trim().ifBlank { null },
             memo = memo.trim().ifBlank { null },
             category = category,
-            status = original?.status ?: com.moa.schedulehub.core.model.EventStatus.ACTIVE,
+            completedAt = original?.completedAt,
+            // 고칠 때 사용자가 정해 둔 알림이 기본값으로 되돌아가지 않게 한다
+            reminders = original?.reminders ?: ScheduleEvent.DEFAULT_REMINDERS,
             link = link,
             imageUri = imageUri?.toString(),
             sourceText = sourceText.ifBlank { null },

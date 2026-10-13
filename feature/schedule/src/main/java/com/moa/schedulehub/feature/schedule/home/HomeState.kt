@@ -4,7 +4,11 @@ import com.moa.schedulehub.core.model.MonthGrid
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.EventStatus
+import com.moa.schedulehub.core.model.EventFilter
+import com.moa.schedulehub.core.model.groupByStartDay
+import com.moa.schedulehub.core.model.phase
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 
 /** 홈 화면이 그리는 모든 것. 계산은 여기서 끝내고 화면은 그리기만 한다 */
@@ -17,20 +21,32 @@ data class HomeState(
     val query: String = "",
     val category: Category? = null,
     val status: EventStatus? = EventStatus.ACTIVE,
+    val filter: EventFilter? = null,
+    val now: LocalDateTime = today.atStartOfDay(),
 ) {
     enum class Mode { CALENDAR, LIST }
 
-    val filteredEvents: List<ScheduleEvent> by lazy {
+    private val matchingEvents: List<ScheduleEvent> by lazy {
         val needle = query.trim()
         events.filter { event ->
             (category == null || event.category == category) &&
-                (status == null || event.status == status) &&
-                (needle.isBlank() || listOf(event.title, event.place, event.memo, event.sourceText)
+                (needle.isBlank() || listOf(event.title, event.activityTitle, event.place, event.memo, event.sourceText)
                     .any { it?.contains(needle, ignoreCase = true) == true })
         }
     }
 
-    val byDate: Map<LocalDate, List<ScheduleEvent>> by lazy { MonthGrid.groupByDate(filteredEvents) }
+    private val selectedFilter get() = filter ?: when (status) {
+        EventStatus.ACTIVE -> EventFilter.OPEN
+        EventStatus.COMPLETED -> EventFilter.DONE
+        null -> null
+    }
+    val filteredEvents: List<ScheduleEvent> by lazy {
+        matchingEvents.filter { selectedFilter?.matches(it.phase(now)) != false }
+    }
+    val dayGroups by lazy { groupByStartDay(filteredEvents, newestFirst = selectedFilter == EventFilter.DONE) }
+
+    // 목록의 완료 탭을 눌러도 달력의 다른 일정은 그대로 남긴다.
+    val byDate: Map<LocalDate, List<ScheduleEvent>> by lazy { MonthGrid.groupByDate(matchingEvents.filter { it.isVisible }) }
 
     val cells: List<MonthGrid.Cell> by lazy { MonthGrid.of(month) }
 

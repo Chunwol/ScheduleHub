@@ -8,6 +8,7 @@ import com.moa.schedulehub.core.data.EventRepository
 import com.moa.schedulehub.core.data.ImageStore
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.model.EventStatus
+import com.moa.schedulehub.core.model.withStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -42,7 +43,7 @@ class DetailViewModel(
     fun toggleCompleted() {
         val event = (state.value as? State.Loaded)?.event ?: return
         val next = if (event.status == EventStatus.ACTIVE) EventStatus.COMPLETED else EventStatus.ACTIVE
-        viewModelScope.launch { repository.save(event.copy(status = next)) }
+        viewModelScope.launch { repository.save(event.withStatus(next)) }
     }
 
     class Factory(

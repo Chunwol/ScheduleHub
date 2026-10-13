@@ -13,7 +13,7 @@ internal object RecruitmentContext {
         // 공모전의 유일한 기간에 끝 시각만 있고 실제 접수 경로도 명시된 경우다.
         // 시작 시각이 있는 당일 프로그램이나 명시된 본선·교육 기간에는 적용하지 않는다.
         if(parsed.end!=null && parsed.end.toLocalDate()!=start.toLocalDate() &&
-            CategoryGuesser.guess(source.text)==com.moa.schedulehub.core.model.Category.CONTEST &&
+            CategoryGuesser.guess(source.text).isContestLike &&
             Regex("접수(?:페이지|사이트)|(?:응모|접수|신청)방법|(?:구글폼|네이버폼)(?:접수|제출)").containsMatchIn(source.text.replace(Regex("\\s+"),"")) &&
             lines.count { !ScheduleSemantics.nonEvent(it) && KoreanDateParser.mentionedDates(it,today).isNotEmpty() }==1) {
             val last=parsed.matchedRanges.lastOrNull()

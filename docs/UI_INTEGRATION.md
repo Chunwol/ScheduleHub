@@ -35,10 +35,35 @@ Photo Picker와 OpenDocument 결과는 위의 `setImage`·`attach`로 넘기면 
 ## 캘린더·활동
 
 `WorkspaceViewModel(createWorkspaceRepository(context), app.eventRepository)`를 ViewModelProvider.Factory에서 생성합니다.
-`state`의 `month`, `cells`, `selectedEvents`, `activities`, `workspace.sources`를 사용합니다.
-선택·검색은 `selectDate`, `moveMonth`, `goToday`, `search`, `showArchived`로 연결합니다.
-저장은 `saveActivity`, `saveEvent`, `setActivityStatus`, `setEventStatus`, `deleteEvent`로 연결합니다.
-참여 중단은 삭제가 아닙니다. `ActivityStatus.STOPPED`로 바꾸며 원문과 지난 일정은 남습니다.
+`state`에서 화면에 필요한 값을 꺼내 씁니다.
+
+| 화면 | 읽을 값 | 조작 |
+|---|---|---|
+| 캘린더 | `month`, `cells`, `eventsByDate`, `selectedEvents` | `selectDate`, `moveMonth`, `goToday` |
+| 일정 목록 | `listEvents`, `dayGroups` | `filterEvents(OPEN / UPCOMING / ONGOING / DONE)` |
+| 활동 목록 | `activityCards` (활동·일정 수·자료 수·다음 일정) | `filterActivities(ACTIVE / COMPLETED)` |
+| 활동 상세 | `activityDetail(id)` (없으면 null) | `saveActivity`, `setActivityStatus`, `deleteActivity` |
+| 일정 수정·완료 | `workspace.events` | `saveEvent`, `setEventStatus`, `deleteEvent` |
+| 알림 설정 | 일정의 `reminders` | `setReminders(id, minutesBefore)` |
+| 월별 통계 | `stats` (일정 상태별·분류별 건수) | `moveMonth` |
+
+검색은 `search`, 분류 선택은 `filterCategory`입니다. 분류를 해제할 때는 null을 넘깁니다.
+일정 목록의 상태 필터는 캘린더에 영향을 주지 않습니다. 완료된 활동의 일정을 달력에도 표시하려면 `showArchived(true)`를 호출합니다.
+완료된 활동에 속한 일정은 일정 목록의 `DONE` 탭에서 볼 수 있습니다.
+`stats`는 검색 결과가 아니라 해당 월에 시작하는 전체 **일정 건수**입니다. 활동 수로 표시하면 안 됩니다.
+
+화면이 다시 보일 때와 화면을 켜 둔 동안 분마다 `refreshTime()`을 호출합니다. 날짜가 바뀌거나 일정이 끝나면 DB를 고치지 않고 상태만 다시 계산합니다.
+기존 `HomeViewModel`을 쓰는 화면도 `setFilter`·`refreshTime`을 사용하고, 날짜별 목록은 `state.dayGroups`로 받습니다.
+활동 상태는 진행 중과 완료 둘뿐입니다. **완료로 바꾸면 하위 일정도 모두 완료**되고, 진행 중으로 되돌려도 일정의 완료는 그대로입니다.
+활동 삭제(`WorkspaceRepository.deleteActivity`)는 일정·자료·알림을 함께 지우며 되돌릴 수 없습니다. 확인 문구를 꼭 띄우세요.
+일정은 **시작일이 없으면 저장되지 않습니다**(`IllegalArgumentException`). 날짜를 못 읽은 초안은 사용자가 채우게 하세요.
+알림은 일정마다이고 `ScheduleEvent.reminders`(시작 몇 분 전, 0=일정 시간)로 읽고 씁니다. 새 일정은 1일 전·1시간 전이 기본이며 빈 목록이 알림 끔입니다.
+분류는 `Category` 여섯 가지(공모전·대회·취업·학교생활·동아리·기타)를 활동과 일정이 같이 씁니다. 활동 분류는 `activityCategory(Category)`로 바꿉니다.
+예정·진행 중·마감 임박·완료는 `event.phase(state.now)`로 표시합니다. 목록 필터와 통계도 같은 함수를 씁니다.
+
+시각 선택을 비워 둔 경우에는 `timeSpecified`·`endTimeSpecified`를 각각 false로 저장합니다. `endAt`만 copy하면 시각 유무가 따라 바뀌지 않습니다.
+`ConfirmViewModel`에서는 `onStartChanged(value, timeSpecified = false)` 또는 `onEndChanged(value, timeSpecified = false)`를 호출합니다.
+종료 시간이 없는 같은 날 마감은 저장할 수 있고, 두 시각이 명시된 경우 종료가 시작보다 늦어야 합니다.
 
 한 일정만 편집하는 기존 흐름에는 `ConfirmViewModel`, 목록/상세에는 `HomeViewModel`과 `DetailViewModel`도 사용할 수 있습니다.
 알림 권한은 일정 저장 후 화면에서 요청하세요. 알림 클릭의 `ReminderContract.EXTRA_EVENT_ID`를 새 상세 화면으로 전달합니다.

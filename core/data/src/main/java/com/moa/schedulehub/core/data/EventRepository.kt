@@ -1,15 +1,11 @@
 package com.moa.schedulehub.core.data
 
 import android.content.Context
-import com.moa.schedulehub.core.data.db.EventDao
+import androidx.room.withTransaction
 import com.moa.schedulehub.core.data.db.ScheduleDatabase
-import com.moa.schedulehub.core.data.db.toEntity
-import com.moa.schedulehub.core.data.db.toModel
-import com.moa.schedulehub.core.data.db.model
 import com.moa.schedulehub.core.model.ScheduleEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.combine
 
 /**
  * 일정 저장소.
@@ -27,7 +23,14 @@ interface EventRepository {
     suspend fun all(): List<ScheduleEvent>
 
     suspend fun find(id: Long): ScheduleEvent?
+
+    /**
+     * 일정 한 건과 그 알림을 저장한다. **시작일이 없으면 [IllegalArgumentException]** 을 던진다.
+     * 자세한 규칙은 [writeEvent] 참고.
+     */
     suspend fun save(event: ScheduleEvent): Long
+
+    /** 알림은 함께 지워지고 원본 자료는 남는다 */
     suspend fun delete(id: Long)
 }
 
@@ -39,27 +42,18 @@ fun createEventRepository(context: Context): EventRepository =
     RoomEventRepository(ScheduleDatabase.get(context))
 
 internal class RoomEventRepository(private val db: ScheduleDatabase) : EventRepository {
-    private val dao = db.eventDao()
+    private val workspace = RoomWorkspaceRepository(db)
 
-    override fun observeAll(): Flow<List<ScheduleEvent>> =
-        combine(dao.observeAll(), db.activityDao().observeActivities()) { events, activities ->
-            attachActivity(events.map { it.toModel() }, activities.map { it.model() })
-        }
+    override fun observeAll(): Flow<List<ScheduleEvent>> = workspace.observe().map { it.events }
 
     override fun observe(id: Long): Flow<ScheduleEvent?> =
         observeAll().map { it.firstOrNull { event -> event.id == id } }
 
-    override suspend fun all(): List<ScheduleEvent> = RoomWorkspaceRepository(db).snapshot().events
+    override suspend fun all(): List<ScheduleEvent> = workspace.snapshot().events
 
     override suspend fun find(id: Long): ScheduleEvent? = all().firstOrNull { it.id == id }
 
-    override suspend fun save(event: ScheduleEvent): Long =
-        if (event.id == 0L) {
-            dao.insert(event.toEntity())
-        } else {
-            dao.update(event.toEntity())
-            event.id
-        }
+    override suspend fun save(event: ScheduleEvent): Long = db.withTransaction { db.writeEvent(event) }
 
-    override suspend fun delete(id: Long) = dao.deleteById(id)
+    override suspend fun delete(id: Long) = db.eventDao().deleteById(id)
 }

@@ -9,6 +9,7 @@ import com.moa.schedulehub.core.data.ImageStore
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.EventStatus
+import com.moa.schedulehub.core.model.EventFilter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 
 class HomeViewModel(
@@ -34,6 +37,8 @@ class HomeViewModel(
         val query: String = "",
         val category: Category? = null,
         val status: EventStatus? = EventStatus.ACTIVE,
+        val filter: EventFilter? = null,
+        val now: LocalDateTime = today.atTime(LocalTime.now()),
     )
 
     private val ui = MutableStateFlow(
@@ -47,10 +52,12 @@ class HomeViewModel(
                 mode = u.mode,
                 month = u.month,
                 selected = u.selected,
-                today = clock(),
+                today = u.today,
                 query = u.query,
                 category = u.category,
                 status = u.status,
+                filter = u.filter,
+                now = u.now,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
@@ -60,7 +67,8 @@ class HomeViewModel(
 
     fun setCategory(category: Category?) = ui.update { it.copy(category = category) }
 
-    fun setStatus(status: EventStatus?) = ui.update { it.copy(status = status) }
+    fun setStatus(status: EventStatus?) = ui.update { it.copy(status = status, filter = null) }
+    fun setFilter(filter: EventFilter) = ui.update { it.copy(filter = filter) }
 
     fun select(date: LocalDate) = ui.update {
         // 앞뒤 달의 흐린 날을 누르면 그 달로 넘어간다
@@ -84,15 +92,17 @@ class HomeViewModel(
      * 어제 날짜에 동그라미가 그려진 채로 남는다. 화면이 다시 보일 때마다 부른다.
      * 사용자가 다른 날을 골라 둔 상태였다면 그 선택은 건드리지 않는다.
      */
-    fun refreshToday() = ui.update {
-        val today = clock()
-        if (it.today == today) return@update it
+    fun refreshToday() = refreshTime()
+
+    fun refreshTime(now: LocalDateTime = clock().atTime(LocalTime.now())) = ui.update {
+        val today = now.toLocalDate()
 
         // 어제의 '오늘' 을 보고 있었다면 새 오늘로 같이 넘어간다.
         // 사용자가 일부러 다른 날을 눌러 둔 상태면 그 선택을 존중한다
         val wasFollowingToday = it.selected == it.today
         it.copy(
             today = today,
+            now = now,
             selected = if (wasFollowingToday) today else it.selected,
             month = if (wasFollowingToday) YearMonth.from(today) else it.month,
         )

@@ -55,11 +55,12 @@ internal class WorkManagerReminderScheduler(private val context: Context) : Remi
         }
 
         current.values.forEach { event ->
-            val signature = "${event.title}|${event.startAt}|${event.place}|${event.timeSpecified}"
+            // 알림 시점을 바꾼 것도 다시 걸어야 하므로 같이 본다
+            val signature = "${event.title}|${event.startAt}|${event.place}|${event.timeSpecified}|${event.reminders.sorted()}"
             if (scheduled[event.id] == signature) return@forEach
 
             workManager.cancelAllWorkByTag(tagFor(event.id))
-            ReminderPlan.of(event.startAt, now, event.timeSpecified).forEach { reminder ->
+            ReminderPlan.of(event.startAt, now, event.timeSpecified, event.reminders).forEach { reminder ->
                 val delay = Duration.between(now, reminder.at).toMillis().coerceAtLeast(0)
                 val request = OneTimeWorkRequestBuilder<ReminderWorker>()
                     .setInitialDelay(delay, TimeUnit.MILLISECONDS)
@@ -72,12 +73,12 @@ internal class WorkManagerReminderScheduler(private val context: Context) : Remi
                             ReminderWorker.KEY_PLACE to event.place,
                             ReminderWorker.KEY_START to event.startAt?.toString(),
                             ReminderWorker.KEY_TIME_SPECIFIED to event.timeSpecified,
-                            ReminderWorker.KEY_KIND to reminder.kind.name,
+                            ReminderWorker.KEY_MINUTES to reminder.minutesBefore,
                         )
                     )
                     .build()
                 workManager.enqueueUniqueWork(
-                    "reminder-${event.id}-${reminder.kind}",
+                    "reminder-${event.id}-${reminder.minutesBefore}",
                     ExistingWorkPolicy.REPLACE,
                     request,
                 )

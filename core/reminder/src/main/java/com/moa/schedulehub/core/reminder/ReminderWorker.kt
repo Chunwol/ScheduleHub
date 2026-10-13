@@ -27,9 +27,8 @@ internal class ReminderWorker(
         val title = inputData.getString(KEY_TITLE) ?: return Result.success()
         val place = inputData.getString(KEY_PLACE)
         val start = inputData.getString(KEY_START)?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
-        val kind = inputData.getString(KEY_KIND)
-            ?.let { name -> ReminderPlan.Kind.entries.firstOrNull { it.name == name } }
-            ?: return Result.success()
+        val minutes = inputData.getInt(KEY_MINUTES, -1)
+        if (minutes < 0) return Result.success()
 
         // 예약 취소 직전에 이미 시작한 작업도 현재 상태를 다시 확인한다.
         val current = com.moa.schedulehub.core.data.createEventRepository(applicationContext).find(id)
@@ -38,24 +37,19 @@ internal class ReminderWorker(
             KEY_TIME_SPECIFIED,
             start?.toLocalTime()?.let { it != java.time.LocalTime.MIDNIGHT } ?: false,
         )
-        if (!current.needsReminder || current.startAt != start ||
-            current.timeSpecified != scheduledTimeSpecified) return Result.success()
+        // 날짜를 옮겼거나 그 알림을 끈 뒤라면 띄우지 않는다
+        if (!current.needsReminder || current.startAt != start || start == null ||
+            current.timeSpecified != scheduledTimeSpecified || minutes !in current.reminders) return Result.success()
         if (!canNotify(applicationContext)) return Result.success()
         ensureChannel(applicationContext)
 
         val ctx = applicationContext
-        val whenText = when (kind) {
-            ReminderPlan.Kind.DAY_BEFORE -> ctx.getString(
-                R.string.reminder_day_before,
-                EventFormats.timeOrNull(start, current.timeSpecified) ?: ctx.getString(R.string.reminder_all_day),
-            )
-            ReminderPlan.Kind.MORNING_OF -> ctx.getString(
-                R.string.reminder_morning_of,
-                ctx.getString(R.string.reminder_all_day),
-            )
-            ReminderPlan.Kind.HOUR_BEFORE -> ctx.getString(R.string.reminder_hour_before)
-        }
-        val body = listOfNotNull(whenText, place?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        // "30분 뒤 시작 · 오후 2:00 · 공학관" 또는 "내일 · 하루 종일"
+        val body = listOfNotNull(
+            ReminderPlan.lead(start, current.timeSpecified, minutes),
+            EventFormats.timeOrNull(start, current.timeSpecified) ?: ctx.getString(R.string.reminder_all_day),
+            place?.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
 
         // 눌렀을 때 상세 화면. 화면 클래스를 모르므로 약속한 액션으로 연다
         val open = Intent(ReminderContract.ACTION_OPEN_EVENT)
@@ -79,7 +73,8 @@ internal class ReminderWorker(
             .setAutoCancel(true)
             .build()
 
-        NotificationManagerCompat.from(ctx).notify(notificationId(id, kind), notification)
+        // 한 일정의 알림 여러 개가 서로 덮어쓰지 않게 일정마다 태그를 두고 분 값을 번호로 쓴다
+        NotificationManagerCompat.from(ctx).notify("event-$id", minutes, notification)
         return Result.success()
     }
 
@@ -89,10 +84,8 @@ internal class ReminderWorker(
         const val KEY_PLACE = "place"
         const val KEY_START = "start"
         const val KEY_TIME_SPECIFIED = "time_specified"
-        const val KEY_KIND = "kind"
+        const val KEY_MINUTES = "minutes_before"
         private const val CHANNEL_ID = "event_reminder"
-
-        private fun notificationId(id: Long, kind: ReminderPlan.Kind) = (id * 10 + kind.ordinal).toInt()
 
         fun canNotify(context: Context): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

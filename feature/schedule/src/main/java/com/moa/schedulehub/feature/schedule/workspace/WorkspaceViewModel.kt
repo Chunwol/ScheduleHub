@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 
 /** 캘린더/활동 화면은 이 상태를 읽고 아래 이벤트만 호출한다. */
@@ -23,19 +25,38 @@ data class WorkspaceState(
     val saving: Boolean = false,
     val error: String? = null,
     val lastSavedActivityId: Long? = null,
+    val category: Category? = null,
+    val eventFilter: EventFilter = EventFilter.OPEN,
+    val activityFilter: ActivityStatus? = ActivityStatus.ACTIVE,
+    val now: LocalDateTime = LocalDateTime.now(),
 ) {
-    val calendarEvents: List<ScheduleEvent> get() = workspace.events.filter { event ->
-        (includeArchived || event.isVisible) &&
+    private val matchingEvents: List<ScheduleEvent> get() = workspace.events.filter { event ->
+        (category == null || event.category == category) &&
             (query.isBlank() || listOf(event.title, event.activityTitle, event.place, event.memo, event.sourceText)
                 .any { it?.contains(query.trim(), ignoreCase = true) == true })
     }
+    val calendarEvents get() = matchingEvents.filter { includeArchived || it.isVisible }
     val cells get() = MonthGrid.of(month)
     val eventsByDate get() = MonthGrid.groupByDate(calendarEvents)
     val selectedEvents get() = eventsByDate[selectedDate].orEmpty().sortedBy { it.startAt }
-    val activities get() = workspace.activities.filter {
-        (includeArchived || it.status == ActivityStatus.ACTIVE) &&
-            (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true))
+    val listEvents get() = matchingEvents.filter {
+        val phase = it.phase(now)
+        (it.isVisible || phase == EventPhase.DONE) && eventFilter.matches(phase)
+    }.let { if (eventFilter == EventFilter.DONE) it.sortedByDescending { e -> e.startAt } else it.sortedBy { e -> e.startAt } }
+    val dayGroups get() = groupByStartDay(listEvents, newestFirst = eventFilter == EventFilter.DONE)
+    val activityCards get() = workspace.activitySummaries(activityFilter, category, query, now)
+    val activities get() = activityCards.map { it.activity }
+    val stats get() = workspace.monthStats(month, now)
+
+    fun activityDetail(id: Long) = workspace.activityDetail(id)
+}
+
+private fun checked(event: ScheduleEvent): ScheduleEvent {
+    val validation = EventRules.validate(event)
+    if (validation is EventValidation.Invalid) {
+        throw IllegalArgumentException(validation.message)
     }
+    return event.copy(title = event.title.trim(), reminders = ReminderOptions.normalize(event.reminders))
 }
 
 class WorkspaceViewModel(
@@ -43,7 +64,7 @@ class WorkspaceViewModel(
     private val events: EventRepository,
     private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
-    private val mutable = MutableStateFlow(WorkspaceState(month = YearMonth.from(today()), selectedDate = today()))
+    private val mutable = MutableStateFlow(WorkspaceState(month = YearMonth.from(today()), selectedDate = today(), now = currentTime()))
     val state: StateFlow<WorkspaceState> = mutable.asStateFlow()
     private val writes = Mutex()
 
@@ -61,7 +82,21 @@ class WorkspaceViewModel(
     }
     fun goToday() = selectDate(today())
     fun search(query: String) = mutable.update { it.copy(query = query) }
-    fun showArchived(show: Boolean) = mutable.update { it.copy(includeArchived = show) }
+    fun showArchived(show: Boolean) = mutable.update {
+        it.copy(includeArchived = show, activityFilter = if (show) null else ActivityStatus.ACTIVE)
+    }
+    fun filterCategory(category: Category?) = mutable.update { it.copy(category = category) }
+    fun filterEvents(filter: EventFilter) = mutable.update { it.copy(eventFilter = filter) }
+    fun filterActivities(status: ActivityStatus?) = mutable.update { it.copy(activityFilter = status) }
+
+    /** 화면을 다시 열거나 시각이 바뀌면 호출한다. 직접 고른 날짜는 유지한다. */
+    fun refreshTime(now: LocalDateTime = currentTime()) = mutable.update {
+        val followingToday = it.selectedDate == it.now.toLocalDate()
+        it.copy(now = now,
+            selectedDate = if (followingToday) now.toLocalDate() else it.selectedDate,
+            month = if (followingToday) YearMonth.from(now) else it.month)
+    }
+    private fun currentTime() = today().atTime(LocalTime.now())
     fun clearError() = mutable.update { it.copy(error = null) }
 
     fun saveActivity(activity: ActivityFolder) = write {
@@ -74,19 +109,21 @@ class WorkspaceViewModel(
         repository.setStatus(id, status)
     }
     fun saveEvent(event: ScheduleEvent) = write {
-        require(event.title.isNotBlank()) { "일정 이름을 입력해 주세요" }
-        val start = event.startAt
-        val end = event.endAt
-        require(end == null || (start != null && !end.isBefore(start))) { "종료 일시를 확인해 주세요" }
-        events.save(event.copy(title = event.title.trim()))
+        events.save(checked(event))
     }
     fun setEventStatus(id: Long, status: EventStatus) = write {
         val event = requireNotNull(events.find(id)) { "일정을 찾을 수 없습니다" }
-        events.save(event.copy(status = status))
+        events.save(event.withStatus(status))
     }
     fun deleteEvent(id: Long) = write {
         // 연결된 원문/첨부는 남긴다. 고아 파일만 Application에서 정리한다.
         events.delete(id)
+    }
+    fun deleteActivity(id: Long) = write { repository.deleteActivity(id) }
+
+    fun setReminders(id: Long, minutesBefore: List<Int>) = write {
+        val event = requireNotNull(events.find(id)) { "일정을 찾을 수 없습니다" }
+        events.save(event.copy(reminders = ReminderOptions.normalize(minutesBefore)))
     }
 
     private fun write(action: suspend () -> Unit) = viewModelScope.launch {
