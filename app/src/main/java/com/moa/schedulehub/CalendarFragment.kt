@@ -12,11 +12,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -26,7 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.moa.schedulehub.core.model.MonthGrid
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.reminder.ReminderContract
-import com.moa.schedulehub.databinding.ActivityCalendarBinding
+import com.moa.schedulehub.databinding.FragmentCalendarBinding
 import com.moa.schedulehub.databinding.ItemCalendarDayBinding
 import com.moa.schedulehub.databinding.ItemCalendarEventBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceState
@@ -37,55 +34,50 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 월별 캘린더 화면 */
-class CalendarActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityCalendarBinding
-    private val viewModel by viewModels<WorkspaceViewModel> { WorkspaceFactory(application) }
+/** 월별 캘린더 탭 (하단바는 MainActivity가 가지고 있다) */
+class CalendarFragment : Fragment() {
+    private var _binding: FragmentCalendarBinding? = null
+    private val binding get() = _binding!!
+    private val viewModel by lazy {
+        ViewModelProvider(requireActivity(), WorkspaceFactory(requireActivity().application))[WorkspaceViewModel::class.java]
+    }
     private lateinit var dayAdapter: DayAdapter
     private lateinit var eventAdapter: EventAdapter
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        binding = ActivityCalendarBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentCalendarBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         dayAdapter = DayAdapter { viewModel.selectDate(it) }
-        binding.recyclerDays.layoutManager = GridLayoutManager(this, 7)
+        binding.recyclerDays.layoutManager = GridLayoutManager(requireContext(), 7)
         binding.recyclerDays.adapter = dayAdapter
 
         eventAdapter = EventAdapter { event ->
             startActivity(
-                Intent(this, ScheduleDetailActivity::class.java)
+                Intent(requireContext(), ScheduleDetailActivity::class.java)
                     .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
             )
         }
-        binding.recyclerDayEvents.layoutManager = LinearLayoutManager(this)
+        binding.recyclerDayEvents.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerDayEvents.adapter = eventAdapter
 
         binding.btnPrev.setOnClickListener { viewModel.moveMonth(-1) }
         binding.btnNext.setOnClickListener { viewModel.moveMonth(1) }
-        binding.btnAdd.setOnClickListener { startActivity(Intent(this, ImportActivity::class.java)) }
+        binding.btnAdd.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
 
-        binding.navSchedule.setOnClickListener {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-            finish()
-        }
-        binding.navActivity.setOnClickListener { notReady("활동") }
-        binding.navMy.setOnClickListener { startActivity(Intent(this, AiSettingsActivity::class.java)) }
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.refreshTime()
                 viewModel.state.collect(::render)
             }
         }
+    }
+
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
     }
 
     private fun render(state: WorkspaceState) {
@@ -100,13 +92,10 @@ class CalendarActivity : AppCompatActivity() {
         eventAdapter.submit(events)
 
         state.error?.let {
-            Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
             viewModel.clearError()
         }
     }
-
-    private fun notReady(name: String) =
-        Toast.makeText(this, "$name 화면 연결 전입니다.", Toast.LENGTH_SHORT).show()
 
     // ---- 달력 칸 ----
     private class DayAdapter(private val onClick: (LocalDate) -> Unit) : RecyclerView.Adapter<DayAdapter.Holder>() {

@@ -20,7 +20,6 @@
         </activity>
         <activity android:name=".ScheduleEditActivity" android:exported="false" />
         <activity android:name=".AlarmSettingsActivity" android:exported="false" />
-        <activity android:name=".CalendarActivity" android:exported="false" />
         <activity android:name=".ImportActivity" android:exported="false" />
         <activity android:name=".SourceViewActivity" android:exported="false" />
         <activity android:name=".AiSettingsActivity" android:exported="false" />
