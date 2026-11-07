@@ -1,5 +1,3 @@
 <resources>
     <string name="app_name">일정모아 개발</string>
-    <string name="starter_status">일정모아\n기능 모듈이 준비되어 있습니다.\n이곳에 XML 화면을 연결하세요.</string>
-    <string name="open_event_placeholder">일정 %1$d번 열기 요청\n상세 화면을 연결하세요.</string>
 </resources>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Moa 다크 테마와 같다: 따로 꾸미지 않은 Material3 기본 -->
+    <style name="Theme.ScheduleHub" parent="Theme.Material3.DayNight.NoActionBar" />
+</resources>

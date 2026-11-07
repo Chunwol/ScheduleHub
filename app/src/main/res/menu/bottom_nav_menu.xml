@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/tabCalendar" android:icon="@drawable/nav_calendar" android:title="캘린더" />
+    <item android:id="@+id/tabSchedule" android:icon="@drawable/nav_schedule" android:title="일정" />
+    <item android:id="@+id/tabActivity" android:icon="@drawable/nav_activity" android:title="활동" />
+    <item android:id="@+id/tabMy" android:icon="@drawable/nav_my" android:title="마이" />
+</menu>
