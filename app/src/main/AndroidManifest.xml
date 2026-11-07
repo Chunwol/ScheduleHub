@@ -10,11 +10,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity android:name=".ScheduleDetailActivity" android:exported="true">
+            <!-- 알림을 누르면 이 상세 화면이 열린다 -->
             <intent-filter>
                 <action android:name="com.moa.schedulehub.action.OPEN_EVENT" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity android:name=".ScheduleEditActivity" android:exported="false" />
+        <activity android:name=".AlarmSettingsActivity" android:exported="false" />
+        <activity android:name=".CalendarActivity" android:exported="false" />
+        <activity android:name=".ImportActivity" android:exported="false" />
+        <activity android:name=".SourceViewActivity" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
