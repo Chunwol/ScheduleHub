@@ -14,11 +14,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.moa.schedulehub.databinding.ActivityMainBinding
 
 /**
  * 하단바를 가진 메인 화면. 수업 때처럼 Activity 하나에 Fragment를 바꿔 끼운다.
- * 일정(목록)·캘린더가 탭이고, 하단바는 탭을 바꿔도 그대로 있다.
+ * 캘린더·일정(목록)이 탭이고, 하단바는 탭을 바꿔도 그대로 있다.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -40,33 +42,32 @@ class MainActivity : AppCompatActivity() {
 
         requestNotificationPermission()
 
-        binding.navSchedule.setOnClickListener { show(ScheduleListFragment()) }
-        binding.navCalendar.setOnClickListener { show(CalendarFragment()) }
+        // 수업 때 한 ViewPager2 + FragmentStateAdapter: 좌우로 밀어서 탭 이동
+        binding.pager.adapter = object : FragmentStateAdapter(this) {
+            override fun getItemCount() = 2
+            override fun createFragment(position: Int): Fragment =
+                if (position == 0) CalendarFragment() else ScheduleListFragment()
+        }
+        binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = highlight(position)
+        })
+        if (savedInstanceState == null) binding.pager.setCurrentItem(1, false)
+
+        binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }
+        binding.navSchedule.setOnClickListener { binding.pager.currentItem = 1 }
         binding.navActivity.setOnClickListener {
             Toast.makeText(this, "활동 화면 연결 전입니다.", Toast.LENGTH_SHORT).show()
         }
         binding.navMy.setOnClickListener { startActivity(Intent(this, AiSettingsActivity::class.java)) }
-
-        if (savedInstanceState == null) show(ScheduleListFragment())
-        else highlight(supportFragmentManager.findFragmentById(R.id.container))
     }
 
-    private fun show(fragment: Fragment) {
-        val current = supportFragmentManager.findFragmentById(R.id.container)
-        if (current != null && current::class == fragment::class) return
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.container, fragment)
-            .commit()
-        highlight(fragment)
-    }
-
-    /** 지금 보이는 탭만 파란색으로 */
-    private fun highlight(fragment: Fragment?) {
+    /** 지금 보이는 탭만 파란색으로 (0 = 캘린더, 1 = 일정) */
+    private fun highlight(position: Int) {
         val on = android.graphics.Color.rgb(120, 179, 220)
         val off = android.graphics.Color.parseColor("#777777")
         mapOf<TextView, Boolean>(
-            binding.navSchedule to (fragment is ScheduleListFragment),
-            binding.navCalendar to (fragment is CalendarFragment),
+            binding.navCalendar to (position == 0),
+            binding.navSchedule to (position == 1),
         ).forEach { (tab, selected) ->
             tab.setTextColor(if (selected) on else off)
             tab.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (selected) on else off)
