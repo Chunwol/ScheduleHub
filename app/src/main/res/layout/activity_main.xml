@@ -21,7 +21,7 @@
     <LinearLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
-        android:layout_height="48dp"
+        android:layout_height="64dp"
         android:background="#FFFFFF"
         android:orientation="horizontal"
         android:gravity="center"
