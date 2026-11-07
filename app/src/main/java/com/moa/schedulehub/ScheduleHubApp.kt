@@ -12,6 +12,7 @@ import com.moa.schedulehub.core.llm.ActivityEventExtractor
 import com.moa.schedulehub.core.llm.LlmModel
 import com.moa.schedulehub.core.llm.LlmModelManager
 import com.moa.schedulehub.core.llm.OnDeviceEventExtractor
+import com.moa.schedulehub.core.llm.OpenRouterEventExtractor
 import com.moa.schedulehub.core.llm.RegexEventExtractor
 import com.moa.schedulehub.core.ocr.LinkFinder
 import com.moa.schedulehub.core.ocr.createLinkFinder
@@ -62,7 +63,13 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
         OnDeviceEventExtractor(this, modelManager)
     }
 
-    override val smartExtractor: EventExtractor get() = onDevice
+    val aiSettings: AiSettings by lazy { AiSettings(this) }
+
+    private val cloud: ActivityEventExtractor by lazy {
+        OpenRouterEventExtractor(apiKey = { aiSettings.apiKey }, model = { aiSettings.model })
+    }
+
+    override val smartExtractor: EventExtractor get() = if (aiSettings.useCloud) cloud else onDevice
 
     private val reminders: ReminderScheduler by lazy { createReminderScheduler(this) }
 
