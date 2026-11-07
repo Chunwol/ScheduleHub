@@ -46,6 +46,8 @@ class MainActivity : AppCompatActivity() {
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) = highlight(position)
         })
+
+        binding.pager.isUserInputEnabled = false
         if (savedInstanceState == null) binding.pager.setCurrentItem(1, false)
 
         binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }
