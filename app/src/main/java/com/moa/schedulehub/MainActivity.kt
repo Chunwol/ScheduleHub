@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 
             v.setPadding(bars.left, bars.top, bars.right, 0)
-            binding.bottomNav.setPadding(0, 0, 0, bars.bottom)
+            binding.bottomNav.setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, bars.bottom)
             binding.bottomNav.updateLayoutParams { height = (64 * resources.displayMetrics.density).toInt() + bars.bottom }
             insets
         }
