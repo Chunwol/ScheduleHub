@@ -1,0 +1,85 @@
+package com.moa.schedulehub
+
+import android.app.Application
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
+import android.graphics.Color
+import com.moa.schedulehub.core.model.Category
+import java.time.LocalTime
+import java.util.Locale
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.moa.schedulehub.core.data.createWorkspaceRepository
+import com.moa.schedulehub.core.model.ScheduleEvent
+import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
+import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
+val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+class WorkspaceFactory(private val app: Application) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+        WorkspaceViewModel(createWorkspaceRepository(app), (app as ScheduleEntryPoint).eventRepository) as T
+}
+
+suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Unit): String? {
+    clearError()
+    action()
+    return state.first { !it.saving }.error
+}
+
+fun ScheduleEvent.dateText(): String = startAt?.format(DATE_FORMAT).orEmpty()
+
+fun LocalDateTime.withOptionalTime(timeSpecified: Boolean): String =
+    format(DATE_FORMAT) + if (timeSpecified) " " + format(TIME_FORMAT) else ""
+
+fun reminderLabel(minutes: Int): String = when (minutes) {
+    0 -> "당일"
+    4320 -> "3일 전"
+    else -> com.moa.schedulehub.core.model.ReminderOptions.label(minutes)
+}
+
+fun parseDate(text: String): LocalDate? = runCatching { LocalDate.parse(text, DATE_FORMAT) }.getOrNull()
+
+fun parseTime(text: String): LocalTime? = runCatching { LocalTime.parse(text, TIME_FORMAT) }.getOrNull()
+
+fun Category.pastel(): Int = Color.parseColor(
+    when (this) {
+        Category.CONTEST -> "#FFE08A"
+        Category.COMPETITION -> "#FFC4A0"
+        Category.EMPLOYMENT -> "#8FE3C8"
+        Category.SCHOOL -> "#9CBFDD"
+        Category.CLUB -> "#BDB0F0"
+        Category.ETC -> "#D5D5D5"
+    }
+)
+
+fun ScheduleEvent.rangeText(): String {
+    val start = startAt ?: return ""
+    val day = DateTimeFormatter.ofPattern("M.d (E)", Locale.KOREA)
+    val startText = start.format(day) + if (timeSpecified) " " + start.format(TIME_FORMAT) else ""
+    val end = endAt ?: return startText
+    return if (end.toLocalDate() == start.toLocalDate()) {
+        if (endTimeSpecified) "$startText ~ ${end.format(TIME_FORMAT)}" else startText
+    } else {
+        "$startText ~ " + end.format(day) + if (endTimeSpecified) " " + end.format(TIME_FORMAT) else ""
+    }
+}
+
+fun Context.pickDate(initial: LocalDate?, onPicked: (LocalDate) -> Unit) {
+    val base = initial ?: LocalDate.now()
+    DatePickerDialog(this, { _, year, month, day -> onPicked(LocalDate.of(year, month + 1, day)) },
+        base.year, base.monthValue - 1, base.dayOfMonth).show()
+}
+
+fun Context.pickTime(initial: LocalTime?, onPicked: (LocalTime) -> Unit) {
+    val base = initial ?: LocalTime.of(14, 0)
+    TimePickerDialog(this, { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },
+        base.hour, base.minute, true).show()
+}

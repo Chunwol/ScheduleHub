@@ -1,0 +1,42 @@
+package com.moa.schedulehub
+
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.moa.schedulehub.core.reminder.ReminderContract
+import com.moa.schedulehub.databinding.ActivitySourceViewBinding
+import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
+import kotlinx.coroutines.launch
+
+class SourceViewActivity : AppCompatActivity() {
+    private lateinit var binding: ActivitySourceViewBinding
+    private val viewModel by viewModels<WorkspaceViewModel> { WorkspaceFactory(application) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySourceViewBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        val eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
+
+        binding.btnBack.setOnClickListener { finish() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    val event = state.workspace.events.firstOrNull { it.id == eventId } ?: return@collect
+                    val image = event.imageUri
+                    binding.imageSource.visibility = if (image.isNullOrBlank()) View.GONE else View.VISIBLE
+                    if (!image.isNullOrBlank()) binding.imageSource.setImageURI(Uri.parse(image))
+                    val text = event.sourceText
+                    binding.textSourceLabel.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+                    binding.textSource.text = text.orEmpty()
+                }
+            }
+        }
+    }
+}

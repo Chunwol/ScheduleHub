@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="MoaPopupStyle" parent="@android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">#FFFFFF</item>
+    </style>
+
+</resources>
