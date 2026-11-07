@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.navCalendar.setOnClickListener { startActivity(Intent(this, CalendarActivity::class.java)) }
         binding.navActivity.setOnClickListener { notReady("활동") }
-        binding.navMy.setOnClickListener { notReady("마이페이지") }
+        binding.navMy.setOnClickListener { startActivity(Intent(this, AiSettingsActivity::class.java)) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
