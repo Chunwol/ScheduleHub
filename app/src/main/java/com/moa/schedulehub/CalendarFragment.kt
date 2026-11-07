@@ -8,7 +8,9 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -63,8 +65,9 @@ class CalendarFragment : Fragment() {
         binding.recyclerDayEvents.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerDayEvents.adapter = eventAdapter
 
-        binding.btnPrev.setOnClickListener { viewModel.moveMonth(-1) }
-        binding.btnNext.setOnClickListener { viewModel.moveMonth(1) }
+        binding.btnPrev.setOnClickListener { changeMonth(-1) }
+        binding.btnNext.setOnClickListener { changeMonth(1) }
+        setUpSwipe()
         binding.btnAdd.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -73,6 +76,67 @@ class CalendarFragment : Fragment() {
                 viewModel.state.collect(::render)
             }
         }
+    }
+
+    /** 달력 영역을 좌우로 밀면 월 이동, 아래 선택한 날 영역을 밀면 하루 이동 */
+    private fun setUpSwipe() {
+        val density = resources.displayMetrics.density
+        val detector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (kotlin.math.abs(dx) < 80 * density || kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.5f) return false
+                val step = if (dx < 0) 1 else -1 // 왼쪽으로 밀면 다음
+                // 목록 안에서 시작한 터치는 좌표 기준이 달라서 화면 절대 좌표(rawY)로 비교한다
+                val divider = IntArray(2).also { binding.divider.getLocationOnScreen(it) }
+                if (e1.rawY < divider[1]) changeMonth(step) else changeDay(step)
+                return true
+            }
+        })
+        // 자식(날짜 칸·카드)이 터치를 먼저 받아도 밀기는 읽는다. 클릭은 그대로 동작한다.
+        val watcher = object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                detector.onTouchEvent(e)
+                return false
+            }
+        }
+        binding.recyclerDays.addOnItemTouchListener(watcher)
+        binding.recyclerDayEvents.addOnItemTouchListener(watcher)
+        binding.root.setOnTouchListener { _, e -> detector.onTouchEvent(e) }
+    }
+
+    private fun changeMonth(step: Int) = slide(binding.recyclerDays, step) { viewModel.moveMonth(step.toLong()) }
+
+    private fun changeDay(step: Int) = slide(binding.recyclerDayEvents, step) {
+        viewModel.selectDate(viewModel.state.value.selectedDate.plusDays(step.toLong()))
+    }
+
+    private var sliding = false
+
+    /**
+     * 페이지 넘기듯 이동한다: 지금 화면을 사진으로 찍어 밀어내고, 같은 순간에 바뀐 새 화면이 반대쪽에서 들어온다.
+     * (사라졌다 나타나는 게 아니라 두 화면이 이어서 움직인다)
+     */
+    private fun slide(view: View, step: Int, change: () -> Unit) {
+        if (sliding || view.width == 0 || view.height == 0) { change(); return }
+        sliding = true
+        val width = view.width.toFloat()
+        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        val ghost = android.widget.ImageView(requireContext()).apply {
+            setImageBitmap(bitmap)
+            layout(view.left, view.top, view.right, view.bottom)
+        }
+        val overlay = binding.root.overlay
+        overlay.add(ghost)
+
+        change()
+        view.translationX = step * width
+        val duration = 220L
+        ghost.animate().translationX(-step * width).setDuration(duration)
+            .withEndAction { overlay.remove(ghost); sliding = false }.start()
+        view.animate().translationX(0f).setDuration(duration).start()
     }
 
     override fun onDestroyView() {

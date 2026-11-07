@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
 
         requestNotificationPermission()
 
-        // 수업 때 한 ViewPager2 + FragmentStateAdapter: 좌우로 밀어서 탭 이동
+        // 수업 때 한 ViewPager2 + FragmentStateAdapter
         binding.pager.adapter = object : FragmentStateAdapter(this) {
             override fun getItemCount() = 2
             override fun createFragment(position: Int): Fragment =
@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) = highlight(position)
         })
+        // 좌우 밀기는 캘린더 안에서 월/일 이동에 쓰므로 탭 이동은 하단 버튼으로만, 슬라이드 애니메이션은 유지
+        binding.pager.isUserInputEnabled = false
         if (savedInstanceState == null) binding.pager.setCurrentItem(1, false)
 
         binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }
