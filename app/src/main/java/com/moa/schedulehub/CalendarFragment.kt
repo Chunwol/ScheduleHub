@@ -1,38 +1,35 @@
 package com.moa.schedulehub
 
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.graphics.Typeface
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.view.VelocityTracker
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.moa.schedulehub.core.model.MonthGrid
+import com.kizitonwose.calendar.core.CalendarDay
+import com.kizitonwose.calendar.core.DayPosition
+import com.kizitonwose.calendar.view.MonthDayBinder
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.reminder.ReminderContract
+import com.moa.schedulehub.databinding.CalendarMainBinding
+import com.moa.schedulehub.databinding.DatePickerBinding
 import com.moa.schedulehub.databinding.FragmentCalendarBinding
-import com.moa.schedulehub.databinding.ItemCalendarDayBinding
 import com.moa.schedulehub.databinding.ItemCalendarEventBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceState
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -42,8 +39,10 @@ class CalendarFragment : Fragment() {
     private val viewModel by lazy {
         ViewModelProvider(requireActivity(), WorkspaceFactory(requireActivity().application))[WorkspaceViewModel::class.java]
     }
-    private lateinit var dayAdapter: DayAdapter
-    private lateinit var eventAdapter: EventAdapter
+    private lateinit var adapter: EventAdapter
+
+    private var selectDay: LocalDate = LocalDate.now()
+    private var eventsByDate: Map<LocalDate, List<ScheduleEvent>> = emptyMap()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentCalendarBinding.inflate(inflater, container, false)
@@ -51,23 +50,55 @@ class CalendarFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        dayAdapter = DayAdapter { viewModel.selectDate(it) }
-        binding.recyclerDays.layoutManager = GridLayoutManager(requireContext(), 7)
-        binding.recyclerDays.adapter = dayAdapter
-
-        eventAdapter = EventAdapter { event ->
+        adapter = EventAdapter { event ->
             startActivity(
                 Intent(requireContext(), ScheduleDetailActivity::class.java)
                     .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
             )
         }
-        binding.recyclerDayEvents.layoutManager = LinearLayoutManager(requireContext())
-        binding.recyclerDayEvents.adapter = eventAdapter
+        binding.yesSchedule.adapter = adapter
+        binding.yesSchedule.layoutManager = LinearLayoutManager(requireContext())
 
-        binding.btnPrev.setOnClickListener { autoSlide(Region.MONTH, -1) }
-        binding.btnNext.setOnClickListener { autoSlide(Region.MONTH, 1) }
-        setUpSwipe()
-        binding.btnAdd.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
+        binding.calendarView.setup(YearMonth.of(1900, 1), YearMonth.of(2100, 12), DayOfWeek.SUNDAY)
+
+        val calendarBinder = object : MonthDayBinder<CalendarDayContainer> {
+            override fun create(view: View): CalendarDayContainer = CalendarDayContainer(CalendarMainBinding.bind(view))
+
+            override fun bind(container: CalendarDayContainer, data: CalendarDay) {
+                val colors = eventsByDate[data.date].orEmpty().map { it.category.pastel() }.distinct()
+                container.bind(data, selectDay, colors)
+
+                container.view.setOnClickListener {
+                    if (data.position == DayPosition.MonthDate) viewModel.selectDate(data.date)
+                }
+            }
+        }
+        binding.calendarView.dayBinder = calendarBinder
+
+        binding.calendarView.monthScrollListener = { month ->
+            binding.YM.text = "${month.yearMonth.year}년 ${month.yearMonth.monthValue}월"
+            if (YearMonth.from(selectDay) != month.yearMonth) {
+                val today = LocalDate.now()
+                viewModel.selectDate(if (YearMonth.from(today) == month.yearMonth) today else month.yearMonth.atDay(1))
+            }
+        }
+
+        binding.beforeCalenderBtn.setOnClickListener { moveMonth(-1) }
+        binding.afterCalenderBtn.setOnClickListener { moveMonth(1) }
+
+        binding.YM.setOnClickListener {
+            val dialogBinding = DatePickerBinding.inflate(layoutInflater)
+            dialogBinding.datePicker.updateDate(selectDay.year, selectDay.monthValue - 1, selectDay.dayOfMonth)
+            val dialog = AlertDialog.Builder(requireContext()).setView(dialogBinding.root).create()
+            dialog.setOnDismissListener {
+                viewModel.selectDate(
+                    LocalDate.of(dialogBinding.datePicker.year, dialogBinding.datePicker.month + 1, dialogBinding.datePicker.dayOfMonth)
+                )
+            }
+            dialog.show()
+        }
+
+        binding.addSchedule.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -77,196 +108,11 @@ class CalendarFragment : Fragment() {
         }
     }
 
-    private enum class Region { MONTH, DAY }
-
-    private class Drag(val region: Region, val downX: Float, val downY: Float) {
-        var started = false
-        var dir = 0
-        var dx = 0f
-        var peek: View? = null
-        val velocity: VelocityTracker = VelocityTracker.obtain()
-    }
-
-    private var drag: Drag? = null
-    private var busy = false
-    private var pendingSettle: (() -> Unit)? = null
-
-    private fun setUpSwipe() {
-
-        val listener = object : RecyclerView.OnItemTouchListener {
-            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent) = onDragTouch(e)
-            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) { onDragTouch(e) }
-            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {}
-        }
-        binding.recyclerDays.addOnItemTouchListener(listener)
-        binding.recyclerDayEvents.addOnItemTouchListener(listener)
-
-        binding.root.setOnTouchListener { _, e -> onDragTouch(e); true }
-    }
-
-    private fun movingViews(region: Region): List<View> =
-        if (region == Region.MONTH) listOf(binding.recyclerDays) else listOf(binding.recyclerDayEvents, binding.textNoEvents.root)
-
-    private fun areaOf(region: Region): android.graphics.Rect = if (region == Region.MONTH) {
-        android.graphics.Rect(0, binding.recyclerDays.top, binding.root.width, binding.recyclerDays.bottom)
-    } else {
-        android.graphics.Rect(0, binding.selectedRow.bottom, binding.root.width, binding.recyclerDayEvents.bottom)
-    }
-
-    private fun onDragTouch(e: MotionEvent): Boolean {
-        if (busy) return drag?.started == true
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                val divider = IntArray(2).also { binding.divider.getLocationOnScreen(it) }
-                val region = if (e.rawY < divider[1]) Region.MONTH else Region.DAY
-                drag = Drag(region, e.rawX, e.rawY).also { it.velocity.addMovement(e) }
-                return false
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val d = drag ?: return false
-                d.velocity.addMovement(e)
-                val dx = e.rawX - d.downX
-                val dy = e.rawY - d.downY
-                if (!d.started) {
-                    val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
-                    if (kotlin.math.abs(dx) > slop && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f) d.started = true else return false
-                }
-                updateDrag(d, dx)
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val d = drag ?: return false
-                drag = null
-                if (!d.started) { d.velocity.recycle(); return false }
-                d.velocity.addMovement(e)
-                d.velocity.computeCurrentVelocity(1000)
-                val vx = d.velocity.xVelocity
-                d.velocity.recycle()
-                val width = binding.root.width.toFloat()
-                val density = resources.displayMetrics.density
-                val far = kotlin.math.abs(d.dx) > width * 0.3f
-                val fast = kotlin.math.abs(vx) > 900 * density && vx * d.dx > 0
-                if (e.actionMasked == MotionEvent.ACTION_UP && (far || fast)) {
-                    commit(d.region, d.dir, d.peek!!, d.dx)
-                } else {
-                    cancel(d)
-                }
-                return true
-            }
-        }
-        return false
-    }
-
-    private fun updateDrag(d: Drag, rawDx: Float) {
-        val width = binding.root.width.toFloat()
-        val dx = rawDx.coerceIn(-width, width)
-        val dir = if (dx < 0) 1 else -1
-        if (d.peek == null || d.dir != dir) {
-            d.peek?.let { binding.root.overlay.remove(it) }
-            d.dir = dir
-            d.peek = makePeek(d.region, dir)
-        }
-        d.dx = dx
-        place(d.region, d.peek!!, dir, dx)
-    }
-
-    private fun place(region: Region, peek: View, dir: Int, dx: Float) {
-        val width = binding.root.width.toFloat()
-        movingViews(region).forEach { it.translationX = dx }
-        peek.translationX = dx + dir * width
-    }
-
-    private fun makePeek(region: Region, dir: Int): View {
-        val ctx = requireContext()
-        val state = viewModel.state.value
-        val area = areaOf(region)
-        val density = resources.displayMetrics.density
-        val peek: View = if (region == Region.MONTH) {
-            val month = state.month.plusMonths(dir.toLong())
-            val today = state.now.toLocalDate()
-            val selected = if (java.time.YearMonth.from(today) == month) today else month.atDay(1)
-            RecyclerView(ctx).apply {
-                layoutManager = GridLayoutManager(ctx, 7)
-                adapter = DayAdapter {}.also { it.submit(MonthGrid.of(month), state.eventsByDate, selected, today) }
-            }
-        } else {
-            val events = state.eventsByDate[state.selectedDate.plusDays(dir.toLong())].orEmpty().sortedBy { it.startAt }
-            android.widget.FrameLayout(ctx).apply {
-                addView(
-                    RecyclerView(ctx).apply {
-                        layoutManager = LinearLayoutManager(ctx)
-                        adapter = EventAdapter {}.also { it.submit(events) }
-                        clipToPadding = false
-                        setPadding(0, 0, 0, (80 * density).toInt())
-                    },
-                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-                )
-                if (events.isEmpty()) {
-                    addView(LayoutInflater.from(ctx).inflate(R.layout.view_no_events, this, false))
-                }
-            }
-        }
-        binding.root.overlay.add(peek)
-        peek.measure(
-            View.MeasureSpec.makeMeasureSpec(area.width(), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(area.height(), View.MeasureSpec.EXACTLY),
-        )
-        peek.layout(area.left, area.top, area.right, area.bottom)
-        return peek
-    }
-
-    private fun commit(region: Region, dir: Int, peek: View, fromDx: Float) {
-        busy = true
-        val width = binding.root.width.toFloat()
-        val target = -dir * width
-        val left = kotlin.math.abs(target - fromDx) / width
-        android.animation.ValueAnimator.ofFloat(fromDx, target).apply {
-            duration = (60 + 200 * left).toLong()
-            interpolator = android.view.animation.DecelerateInterpolator()
-            addUpdateListener { place(region, peek, dir, it.animatedValue as Float) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) = settle(region, dir, peek)
-            })
-        }.start()
-    }
-
-    private fun cancel(d: Drag) {
-        val peek = d.peek ?: return
-        busy = true
-        android.animation.ValueAnimator.ofFloat(d.dx, 0f).apply {
-            duration = 180
-            addUpdateListener { place(d.region, peek, d.dir, it.animatedValue as Float) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    binding.root.overlay.remove(peek)
-                    busy = false
-                }
-            })
-        }.start()
-    }
-
-    private fun settle(region: Region, dir: Int, peek: View) {
-        val views = movingViews(region)
-        views.forEach { it.alpha = 0f; it.translationX = 0f }
-        pendingSettle = {
-            views.forEach { it.alpha = 1f }
-            binding.root.overlay.remove(peek)
-            busy = false
-        }
-        if (region == Region.MONTH) viewModel.moveMonth(dir.toLong())
-        else viewModel.selectDate(viewModel.state.value.selectedDate.plusDays(dir.toLong()))
-        binding.root.postDelayed({ finishSettle() }, 400)
-    }
-
-    private fun finishSettle() {
-        pendingSettle?.let { pendingSettle = null; it() }
-    }
-
-    private fun autoSlide(region: Region, dir: Int) {
-        if (busy) return
-        val peek = makePeek(region, dir)
-        place(region, peek, dir, 0f)
-        commit(region, dir, peek, 0f)
+    private fun moveMonth(offset: Long) {
+        val shown = binding.calendarView.findFirstVisibleMonth()?.yearMonth ?: YearMonth.from(selectDay)
+        val target = shown.plusMonths(offset)
+        val today = LocalDate.now()
+        viewModel.selectDate(if (YearMonth.from(today) == target) today else target.atDay(1))
     }
 
     override fun onDestroyView() {
@@ -275,77 +121,23 @@ class CalendarFragment : Fragment() {
     }
 
     private fun render(state: WorkspaceState) {
-        binding.textMonth.text = "${state.month.year}년 ${state.month.monthValue}월"
-        dayAdapter.submit(state.cells, state.eventsByDate, state.selectedDate, state.now.toLocalDate())
+        selectDay = state.selectedDate
+        eventsByDate = state.eventsByDate
 
-        val day = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREA)
-        binding.textSelectedDate.text = state.selectedDate.format(day)
+        val month = YearMonth.from(selectDay)
+        binding.YM.text = "${month.year}년 ${month.monthValue}월"
+        if (binding.calendarView.findFirstVisibleMonth()?.yearMonth != month) binding.calendarView.scrollToMonth(month)
+        binding.calendarView.notifyCalendarChanged()
+
+        binding.selectedDate.text = selectDay.format(DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREA))
         val events = state.selectedEvents
-        binding.textCount.text = if (events.isEmpty()) "" else "일정 ${events.size}개"
-        binding.textNoEvents.root.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
-        eventAdapter.submit(events)
-
-        view?.post { finishSettle() }
+        adapter.submit(events)
+        binding.noSchedule.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
+        binding.yesSchedule.visibility = if (events.isEmpty()) View.GONE else View.VISIBLE
 
         state.error?.let {
             Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
             viewModel.clearError()
-        }
-    }
-
-    private class DayAdapter(private val onClick: (LocalDate) -> Unit) : RecyclerView.Adapter<DayAdapter.Holder>() {
-        private var cells: List<MonthGrid.Cell> = emptyList()
-        private var byDate: Map<LocalDate, List<ScheduleEvent>> = emptyMap()
-        private var selected: LocalDate = LocalDate.now()
-        private var today: LocalDate = LocalDate.now()
-
-        fun submit(cells: List<MonthGrid.Cell>, byDate: Map<LocalDate, List<ScheduleEvent>>, selected: LocalDate, today: LocalDate) {
-            this.cells = cells
-            this.byDate = byDate
-            this.selected = selected
-            this.today = today
-            notifyDataSetChanged()
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Holder(ItemCalendarDayBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-
-        override fun getItemCount() = cells.size
-
-        override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(cells[position])
-
-        inner class Holder(private val b: ItemCalendarDayBinding) : RecyclerView.ViewHolder(b.root) {
-            fun bind(cell: MonthGrid.Cell) {
-                val date = cell.date
-                b.textDay.text = date.dayOfMonth.toString()
-                val isSelected = date == selected
-                b.textDay.background = if (isSelected) b.root.context.getDrawable(R.drawable.select_day) else null
-                b.textDay.setTypeface(null, if (date == today) Typeface.BOLD else Typeface.NORMAL)
-                val base = when (date.dayOfWeek) {
-                    DayOfWeek.SUNDAY -> Color.parseColor("#B13737")
-                    DayOfWeek.SATURDAY -> Color.parseColor("#0088FF")
-                    else -> Color.BLACK
-                }
-                b.textDay.setTextColor(
-                    when {
-                        isSelected -> Color.WHITE
-                        !cell.inMonth -> (base and 0x00FFFFFF) or 0x55000000
-                        else -> base
-                    }
-                )
-
-                val events = byDate[date].orEmpty()
-                val colors = events.map { it.category.pastel() }.distinct().take(3)
-                val dots = SpannableStringBuilder()
-                colors.forEach {
-                    val start = dots.length
-                    dots.append("●")
-                    dots.setSpan(ForegroundColorSpan(it), start, dots.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-                b.textDots.text = dots
-                b.textMore.text = if (events.size > 3) "+${events.size - 3}" else ""
-                b.root.setOnClickListener { onClick(date) }
-            }
         }
     }
 
