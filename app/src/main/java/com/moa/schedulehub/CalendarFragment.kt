@@ -110,7 +110,7 @@ class CalendarFragment : Fragment() {
     }
 
     private fun movingViews(region: Region): List<View> =
-        if (region == Region.MONTH) listOf(binding.recyclerDays) else listOf(binding.recyclerDayEvents, binding.textNoEvents)
+        if (region == Region.MONTH) listOf(binding.recyclerDays) else listOf(binding.recyclerDayEvents, binding.textNoEvents.root)
 
     private fun areaOf(region: Region): android.graphics.Rect = if (region == Region.MONTH) {
         android.graphics.Rect(0, binding.recyclerDays.top, binding.root.width, binding.recyclerDays.bottom)
@@ -209,18 +209,7 @@ class CalendarFragment : Fragment() {
                     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
                 )
                 if (events.isEmpty()) {
-                    val params = android.widget.FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply { topMargin = (28 * density).toInt() }
-                    addView(
-                        android.widget.TextView(ctx).apply {
-                            text = binding.textNoEvents.text
-                            gravity = android.view.Gravity.CENTER
-                            textSize = 14f
-                            setTextColor(Color.parseColor("#999999"))
-                        },
-                        params,
-                    )
+                    addView(LayoutInflater.from(ctx).inflate(R.layout.view_no_events, this, false))
                 }
             }
         }
@@ -304,7 +293,7 @@ class CalendarFragment : Fragment() {
         binding.textSelectedDate.text = state.selectedDate.format(day)
         val events = state.selectedEvents
         binding.textCount.text = if (events.isEmpty()) "" else "일정 ${events.size}개"
-        binding.textNoEvents.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
+        binding.textNoEvents.root.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
         eventAdapter.submit(events)
         // 끌어서 넘긴 직후라면 새 내용이 들어갔으니 미리 보기를 걷어낸다
         view?.post { finishSettle() }
@@ -342,12 +331,12 @@ class CalendarFragment : Fragment() {
                 val date = cell.date
                 b.textDay.text = date.dayOfMonth.toString()
                 val isSelected = date == selected
-                b.textDay.background = if (isSelected) b.root.context.getDrawable(R.drawable.bg_day_selected) else null
+                b.textDay.background = if (isSelected) b.root.context.getDrawable(R.drawable.select_day) else null
                 b.textDay.setTypeface(null, if (date == today) Typeface.BOLD else Typeface.NORMAL)
                 val base = when (date.dayOfWeek) {
-                    DayOfWeek.SUNDAY -> Color.parseColor("#C0504D")
-                    DayOfWeek.SATURDAY -> Color.parseColor("#2F8FD8")
-                    else -> Color.parseColor("#222222")
+                    DayOfWeek.SUNDAY -> Color.parseColor("#B13737")
+                    DayOfWeek.SATURDAY -> Color.parseColor("#0088FF")
+                    else -> Color.BLACK
                 }
                 b.textDay.setTextColor(
                     when {
@@ -392,11 +381,11 @@ class CalendarFragment : Fragment() {
         inner class Holder(private val b: ItemCalendarEventBinding) : RecyclerView.ViewHolder(b.root) {
             fun bind(event: ScheduleEvent) {
                 b.textTitle.text = event.title
-                b.textRange.text = "📅 " + event.rangeText()
-                b.textPlace.text = "📍 " + event.place.orEmpty()
-                b.textPlace.visibility = if (event.place.isNullOrBlank()) View.GONE else View.VISIBLE
+                b.textRange.text = event.rangeText()
+                b.textPlace.text = event.place.orEmpty()
+                b.rowPlace.visibility = if (event.place.isNullOrBlank()) View.GONE else View.VISIBLE
                 b.viewColor.background = GradientDrawable().apply {
-                    cornerRadius = 8f * b.root.resources.displayMetrics.density
+                    cornerRadius = 10f * b.root.resources.displayMetrics.density
                     setColor(event.category.pastel())
                 }
                 b.root.setOnClickListener { onClick(event) }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calendar.zip 디자인에서 가져온 색 -->
+    <color name="gray">#8E8E93</color>
+    <color name="main">#73ACD8</color>
+    <color name="background">#FAFEFF</color>
+</resources>

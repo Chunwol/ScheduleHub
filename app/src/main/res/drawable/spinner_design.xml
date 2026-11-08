@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/box_design" />
+
+    <item
+        android:drawable="@drawable/spinner_arrow"
+        android:gravity="right|center_vertical"
+        android:right="18dp" />
+    <!-- android:right="18dp": 저 스피너 안에서 오른쪽 주는거-->
+
+</layer-list>

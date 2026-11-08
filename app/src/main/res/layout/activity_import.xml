@@ -68,110 +68,187 @@
                 android:paddingBottom="16dp">
 
                 <TextView
-                    style="@style/MoaLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/notosans_bold"
+                    android:includeFontPadding="false"
                     android:text="등록 방식"
-                    android:textSize="15sp" />
+                    android:textColor="@color/black"
+                    android:textSize="18sp" />
 
                 <LinearLayout
-                    android:id="@+id/cardCamera"
-                    style="@style/MoaMethodCard">
-
-                    <TextView style="@style/MoaMethodIcon" android:text="📷" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
 
                     <LinearLayout
+                        android:id="@+id/cardCamera"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:layout_height="130dp"
+                        android:background="@drawable/bg_card_pick"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:layout_weight="1">
 
-                        <TextView style="@style/MoaMethodTitle" android:text="사진 촬영" />
-                        <TextView style="@style/MoaMethodDesc" android:text="사진을 직접 촬영해 등록" />
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="39dp"
+                            android:src="@drawable/camera_ic" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="15dp"
+                            android:fontFamily="@font/notosans_bold"
+                            android:includeFontPadding="false"
+                            android:text="사진 촬영"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="16dp"
+                        android:layout_height="match_parent" />
+
+                    <LinearLayout
+                        android:id="@+id/cardAlbum"
+                        android:layout_width="0dp"
+                        android:layout_height="130dp"
+                        android:background="@drawable/bg_card_pick"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:layout_weight="1">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="39dp"
+                            android:src="@drawable/photo_icon" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="15dp"
+                            android:fontFamily="@font/notosans_bold"
+                            android:includeFontPadding="false"
+                            android:text="앨범 선택"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/cardAlbum"
-                    style="@style/MoaMethodCard">
-
-                    <TextView style="@style/MoaMethodIcon" android:text="🖼" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
 
                     <LinearLayout
+                        android:id="@+id/cardText"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:layout_height="130dp"
+                        android:background="@drawable/bg_card_pick"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:layout_weight="1">
 
-                        <TextView style="@style/MoaMethodTitle" android:text="앨범 선택" />
-                        <TextView style="@style/MoaMethodDesc" android:text="저장한 사진을 선택해 등록" />
+                        <ImageView
+                            android:layout_width="45dp"
+                            android:layout_height="39dp"
+                            android:src="@drawable/text_ic" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="15dp"
+                            android:fontFamily="@font/notosans_bold"
+                            android:includeFontPadding="false"
+                            android:text="텍스트 입력"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="16dp"
+                        android:layout_height="match_parent" />
+
+                    <LinearLayout
+                        android:id="@+id/cardFile"
+                        android:layout_width="0dp"
+                        android:layout_height="130dp"
+                        android:background="@drawable/bg_card_pick"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:layout_weight="1">
+
+                        <ImageView
+                            android:layout_width="39dp"
+                            android:layout_height="44dp"
+                            android:src="@drawable/file_ic" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="15dp"
+                            android:fontFamily="@font/notosans_bold"
+                            android:includeFontPadding="false"
+                            android:text="파일 첨부"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/cardText"
-                    style="@style/MoaMethodCard">
-
-                    <TextView style="@style/MoaMethodIcon" android:text="💬" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
+                    android:layout_marginTop="16dp"
+                        android:id="@+id/cardManual"
+                        android:layout_width="match_parent"
+                        android:layout_height="130dp"
+                        android:background="@drawable/bg_card_pick"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView style="@style/MoaMethodTitle" android:text="텍스트 입력" />
-                        <TextView style="@style/MoaMethodDesc" android:text="텍스트를 복사 입력해 등록" />
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="39dp"
+                            android:src="@drawable/self_ic" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="15dp"
+                            android:fontFamily="@font/notosans_bold"
+                            android:includeFontPadding="false"
+                            android:text="직접 입력"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
                     </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/cardFile"
-                    style="@style/MoaMethodCard">
-
-                    <TextView style="@style/MoaMethodIcon" android:text="📄" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView style="@style/MoaMethodTitle" android:text="파일 첨부" />
-                        <TextView style="@style/MoaMethodDesc" android:text="PDF, 문서 파일을 첨부해서 등록" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/cardManual"
-                    style="@style/MoaMethodCard">
-
-                    <TextView style="@style/MoaMethodIcon" android:text="✏" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView style="@style/MoaMethodTitle" android:text="직접 입력" />
-                        <TextView style="@style/MoaMethodDesc" android:text="일정 정보를 직접 입력해 등록" />
-                    </LinearLayout>
-                </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginTop="24dp"
-                    android:background="#E1E5E8" />
+                    android:layout_marginTop="20dp"
+                    android:background="#E5E5E5" />
 
                 <TextView
-                    style="@style/MoaLabel"
-                    android:text="일정 저장 방식"
-                    android:textSize="15sp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:fontFamily="@font/notosans_bold"
+                    android:includeFontPadding="false"
+                    android:text="저장 방식"
+                    android:textColor="@color/black"
+                    android:textSize="18sp" />
 
                 <RadioGroup
                     android:id="@+id/groupDest"
@@ -184,10 +261,10 @@
                         android:id="@+id/radioExisting"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:buttonTint="#78B3DC"
+                        android:buttonTint="@color/main"
                         android:text="기존 활동에 추가"
-                        android:textColor="#222222"
-                        android:textSize="14sp" />
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
 
                     <Spinner
                         android:id="@+id/spinnerExisting"
@@ -204,20 +281,20 @@
                         android:id="@+id/radioNew"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:buttonTint="#78B3DC"
+                        android:buttonTint="@color/main"
                         android:checked="true"
                         android:text="새 활동 추가"
-                        android:textColor="#222222"
-                        android:textSize="14sp" />
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
 
                     <RadioButton
                         android:id="@+id/radioStandalone"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:buttonTint="#78B3DC"
+                        android:buttonTint="@color/main"
                         android:text="일정만 등록"
-                        android:textColor="#222222"
-                        android:textSize="14sp" />
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
                 </RadioGroup>
             </LinearLayout>
         </ScrollView>
@@ -242,9 +319,9 @@
                 android:layout_height="0dp"
                 android:layout_marginTop="12dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_edit"
+                android:background="@drawable/textmethod_design"
                 android:gravity="top|start"
-                android:hint="공지 내용을 입력하세요"
+                android:hint="입력할 텍스트를 붙여넣어 주세요."
                 android:inputType="textMultiLine"
                 android:padding="14dp"
                 android:textColor="#222222"
@@ -482,7 +559,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_add"
+        android:background="@drawable/basic_button"
         android:backgroundTint="@null"
         android:text="확인"
         android:textAllCaps="false"
