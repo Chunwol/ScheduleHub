@@ -11,7 +11,7 @@
         android:gravity="center"
         android:includeFontPadding="false"
         android:paddingBottom="2dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:fontFamily="@font/notosans_regular"
         android:textColor="#000000"
         android:textSize="14sp"
@@ -21,7 +21,7 @@
     <LinearLayout
         android:id="@+id/dayPlan"
         android:layout_width="wrap_content"
-        android:layout_height="50dp"
+        android:layout_height="16dp"
         android:orientation="horizontal"
         app:layout_constraintTop_toBottomOf="@id/oneDay"
         app:layout_constraintStart_toStartOf="@id/oneDay"

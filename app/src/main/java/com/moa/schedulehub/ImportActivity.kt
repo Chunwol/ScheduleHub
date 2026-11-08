@@ -279,6 +279,9 @@ class ImportActivity : AppCompatActivity() {
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     }
 
+    private var prefillPlace = ""
+    private var prefillMemo = ""
+
     private fun bindReview(state: ImportState) {
         building = true
 
@@ -299,6 +302,16 @@ class ImportActivity : AppCompatActivity() {
             binding.spinnerCategory.setSelection(state.category.ordinal)
         }
         if (binding.editLink.text.isBlank() && !state.link.isNullOrBlank()) binding.editLink.setText(state.link)
+
+        val rowEvents = state.rows.filter { it.selected }.map { it.event }
+        if (!binding.editPlace.hasFocus() && binding.editPlace.text.toString() == prefillPlace) {
+            prefillPlace = rowEvents.firstNotNullOfOrNull { it.place?.takeIf(String::isNotBlank) }.orEmpty()
+            binding.editPlace.setText(prefillPlace)
+        }
+        if (!binding.editMemo.hasFocus() && binding.editMemo.text.toString() == prefillMemo) {
+            prefillMemo = (state.summary.takeIf { it.isNotBlank() } ?: rowEvents.firstNotNullOfOrNull { it.memo?.takeIf(String::isNotBlank) }).orEmpty()
+            binding.editMemo.setText(prefillMemo)
+        }
         building = false
 
         if (state.rows != shownRows) {
@@ -391,9 +404,17 @@ class ImportActivity : AppCompatActivity() {
         val place = binding.editPlace.text.toString().trim().ifBlank { null }
         val link = binding.editLink.text.toString().trim().ifBlank { null }
         val memo = binding.editMemo.text.toString().trim().ifBlank { null }
+
+        val placeEdited = place != null && place != prefillPlace
+        val memoEdited = memo != null && memo != prefillMemo
         picked.forEach { (index, row) ->
             val e = row.event
-            viewModel.revise(index, e.copy(place = e.place ?: place, link = e.link ?: link, memo = e.memo ?: memo, category = state.category))
+            viewModel.revise(index, e.copy(
+                place = if (placeEdited) place else e.place ?: place,
+                link = e.link ?: link,
+                memo = if (memoEdited) memo else e.memo ?: memo,
+                category = state.category,
+            ))
         }
         viewModel.save()
     }
