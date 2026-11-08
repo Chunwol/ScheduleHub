@@ -12,5 +12,7 @@ interface ActivityEventExtractor : EventExtractor {
         today: LocalDate = LocalDate.now(),
         diagnostics: ((ModelResponseTrace) -> Unit)? = null,
         onProgress: (String) -> Unit = {},
+        /** 포스터 사진(JPEG/PNG 바이트). 클라우드 모델만 사용하고 나머지는 무시한다. */
+        image: ByteArray? = null,
     ): Result<ActivityExtraction>
 }

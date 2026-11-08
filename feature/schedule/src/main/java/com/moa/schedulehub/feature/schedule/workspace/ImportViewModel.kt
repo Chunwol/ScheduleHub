@@ -103,27 +103,30 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
                 val quick=fieldCorrector.activity(extracted)
                 val link=if(recognitionUri!=null)entry.linkFinder.find(recognitionUri,recognized.text)else entry.linkFinder.findInText(recognized.text)
                 if(ticket!=generation)return@launch
-                fun schedule(e: ExtractedEvent)=ScheduleEvent(title=e.title.orEmpty().ifBlank{"일정"},startAt=e.startAt,endAt=e.endAt,place=e.place,category=e.category,link=link,
+                fun schedule(e: ExtractedEvent,fallbackMemo: String?=null)=ScheduleEvent(title=e.title.orEmpty().ifBlank{"일정"},startAt=e.startAt,endAt=e.endAt,place=e.place,category=e.category,link=link,memo=(fallbackMemo?.takeIf{it.isNotBlank()} ?: e.summary?.takeIf{it.isNotBlank()}),
                     timeSpecified=e.timeSpecified ?: recognized.lines.any{line->e.startAt?.toLocalDate() in com.moa.schedulehub.core.llm.KoreanDateParser.mentionedDates(line.text) && ActivityExtractor.hasTime(line.text)})
                 mutable.update{ImportDraftNames.automatic(it,quick.title).copy(stage=1,working=false,refining=recognized.text.isNotBlank(),sourceUri=uri?.toString(),raw=recognized.sourceTexts.distinct().takeIf{it.size>1}?.joinToString("\n\n--- 다른 인식기의 원문 ---\n\n") ?: recognized.text,
                     progress=null,category=if(it.category==Category.ETC)CategoryGuesser.guess(recognized.text)else it.category,
-                    rows=if(recognized.isEmpty)emptyList()else quick.events.map{e->ImportRow(schedule(e),selected=!e.needsReview)},link=link,
+                    rows=if(recognized.isEmpty)emptyList()else quick.events.sortedBy{it.startAt ?: java.time.LocalDateTime.MAX}.map{e->ImportRow(schedule(e),selected=!e.needsReview)},link=link,
                     notice=documentText?.notice ?: if(recognized.isEmpty)"읽힌 글자가 없어도 원본 자료를 저장하거나 일정을 직접 입력할 수 있어요." else if(quick.events.any{it.needsReview})"원문에 선택일 또는 미확정 일정이 있어 선택을 비워 두었어요. 날짜를 확인해 선택해 주세요." else "원문과 날짜를 확인해 주세요. 지금 수정하거나 저장할 수 있어요.")}
                 if(recognized.isEmpty)return@launch
                 val engine=entry.smartExtractor as? ActivityEventExtractor
+                val posterBytes=uri?.path?.let{java.io.File(it)}?.takeIf{it.isFile}?.readBytes()
                 val smart=engine?.extractActivity(recognized,onProgress={label->
                     if(ticket==generation)mutable.update{it.copy(progress=label)}
-                })?.getOrNull()
+                },image=posterBytes)
+                val smartError=smart?.exceptionOrNull()?.message
+                val smartValue=smart?.getOrNull()
                 if(ticket!=generation)return@launch
-                if(smart!=null && smart.events.isNotEmpty()) {
+                if(smartValue!=null && smartValue.events.isNotEmpty()) {
                     // 원문 근거 판정은 보정 전 결과로 하고 화면에 보여 줄 값만 마지막에 다듬는다.
-                    val merged=fieldCorrector.activity(ActivityExtractor.merge(extracted,smart,recognized,LocalDate.now()))
+                    val merged=fieldCorrector.activity(ActivityExtractor.merge(extracted,smartValue,recognized,LocalDate.now()))
                     mutable.update{current->ImportDraftNames.automatic(current,merged.title).copy(refining=false,progress=null,aiOutcome=AiOutcome.COMPLETE,summary=merged.summary,
-                        rows=merged.events.mapIndexed{i,e->
+                        rows=merged.events.sortedBy{it.startAt ?: java.time.LocalDateTime.MAX}.mapIndexed{i,e->
                         val existing=if(i<quick.events.size)current.rows.getOrNull(i)else null
-                        if(existing?.edited==true)existing else ImportRow(schedule(e),existing?.selected ?: !e.needsReview)
+                        if(existing?.edited==true)existing else ImportRow(schedule(e,merged.summary),existing?.selected ?: !e.needsReview)
                     }+current.rows.drop(quick.events.size).filter{it.edited},notice=documentText?.notice ?: "정리가 끝났어요. 원문을 확인한 뒤 저장해 주세요.")}
-                } else mutable.update{it.copy(refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,notice=documentText?.notice ?: "AI 보완을 완료하지 못해 읽어낸 초안을 유지했어요. 원문과 함께 확인하고 저장할 수 있어요.")}
+                } else mutable.update{it.copy(refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,notice=documentText?.notice ?: (if(smart!=null && smartError==null)"AI가 이 자료에서 날짜가 있는 일정을 찾지 못했어요. 일정은 직접 추가해 주세요." else "AI 보완을 완료하지 못해 읽어낸 초안을 유지했어요. 원문과 함께 확인하고 저장할 수 있어요."+(smartError?.let{"  (사유: "+it.take(120)+")"}.orEmpty())))}
             } catch(e: TimeoutCancellationException){if(ticket==generation)mutable.update{it.copy(working=false,refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,notice="AI 정리가 오래 걸려 읽어낸 초안을 유지했어요. 직접 확인하고 저장할 수 있어요.")}}
             catch(e: CancellationException){throw e}
             catch(e: Exception){if(ticket==generation)mutable.update{it.copy(working=false,refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,error=e.message ?: "자료를 정리하지 못했어요. 원본과 초안을 확인해 주세요")}}

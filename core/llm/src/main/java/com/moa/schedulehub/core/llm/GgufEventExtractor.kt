@@ -16,7 +16,7 @@ class GgufEventExtractor(private val modelManager: LlmModelManager) : ActivityEv
         if (modelManager.isReady()) session.run(null)
     }
 
-    override suspend fun extractActivity(source: RecognizedText, today: LocalDate, diagnostics: ((ModelResponseTrace) -> Unit)?, onProgress: (String) -> Unit): Result<ActivityExtraction> {
+    override suspend fun extractActivity(source: RecognizedText, today: LocalDate, diagnostics: ((ModelResponseTrace) -> Unit)?, onProgress: (String) -> Unit, image: ByteArray?): Result<ActivityExtraction> {
         if (source.text.isBlank()) return Result.failure(IllegalArgumentException("분석할 글자가 없습니다"))
         if (!modelManager.isReady()) return Result.failure(IllegalStateException(modelManager.status()))
         return try {

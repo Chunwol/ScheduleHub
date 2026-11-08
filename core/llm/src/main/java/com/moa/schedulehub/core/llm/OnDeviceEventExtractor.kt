@@ -90,6 +90,7 @@ class OnDeviceEventExtractor(
         today: LocalDate,
         diagnostics: ((ModelResponseTrace) -> Unit)?,
         onProgress: (String) -> Unit,
+        image: ByteArray?,
     ): Result<ActivityExtraction> = withContext(Dispatchers.IO) {
         if (!modelManager.isReady() || engineBroken) return@withContext Result.failure(IllegalStateException("기기 내 모델을 준비하지 못했습니다"))
         try {

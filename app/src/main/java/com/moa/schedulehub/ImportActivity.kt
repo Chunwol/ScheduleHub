@@ -285,6 +285,9 @@ class ImportActivity : AppCompatActivity() {
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     }
 
+    private var prefillPlace = ""
+    private var prefillMemo = ""
+
     private fun bindReview(state: ImportState) {
         building = true
         // 사진
@@ -307,6 +310,16 @@ class ImportActivity : AppCompatActivity() {
             binding.spinnerCategory.setSelection(state.category.ordinal)
         }
         if (binding.editLink.text.isBlank() && !state.link.isNullOrBlank()) binding.editLink.setText(state.link)
+        // 인식한 장소·메모(AI 요약)를 아래 칸에 미리 채워 보여 준다 (사용자가 쓰는 중이면 건드리지 않는다)
+        val rowEvents = state.rows.filter { it.selected }.map { it.event }
+        if (!binding.editPlace.hasFocus() && binding.editPlace.text.toString() == prefillPlace) {
+            prefillPlace = rowEvents.firstNotNullOfOrNull { it.place?.takeIf(String::isNotBlank) }.orEmpty()
+            binding.editPlace.setText(prefillPlace)
+        }
+        if (!binding.editMemo.hasFocus() && binding.editMemo.text.toString() == prefillMemo) {
+            prefillMemo = (state.summary.takeIf { it.isNotBlank() } ?: rowEvents.firstNotNullOfOrNull { it.memo?.takeIf(String::isNotBlank) }).orEmpty()
+            binding.editMemo.setText(prefillMemo)
+        }
         building = false
 
         // 일정 카드: 사용자가 입력 중일 때는 다시 그리지 않는다
@@ -402,9 +415,17 @@ class ImportActivity : AppCompatActivity() {
         val place = binding.editPlace.text.toString().trim().ifBlank { null }
         val link = binding.editLink.text.toString().trim().ifBlank { null }
         val memo = binding.editMemo.text.toString().trim().ifBlank { null }
+        // 사용자가 칸을 직접 고쳤으면 그 값을 모든 일정에 쓰고, 그대로면 일정마다 인식한 값을 쓴다
+        val placeEdited = place != null && place != prefillPlace
+        val memoEdited = memo != null && memo != prefillMemo
         picked.forEach { (index, row) ->
             val e = row.event
-            viewModel.revise(index, e.copy(place = e.place ?: place, link = e.link ?: link, memo = e.memo ?: memo, category = state.category))
+            viewModel.revise(index, e.copy(
+                place = if (placeEdited) place else e.place ?: place,
+                link = e.link ?: link,
+                memo = if (memoEdited) memo else e.memo ?: memo,
+                category = state.category,
+            ))
         }
         viewModel.save()
     }
