@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">일정모아 개발</string>
+    <string name="widget_description">다가오는 일정 3건을 홈 화면에서 확인합니다</string>
 </resources>
