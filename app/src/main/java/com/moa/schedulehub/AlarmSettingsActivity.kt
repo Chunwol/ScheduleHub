@@ -31,6 +31,7 @@ class AlarmSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAlarmSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
         val eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
 
         binding.btnBack.setOnClickListener { finish() }

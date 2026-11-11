@@ -38,7 +38,7 @@ class ScheduleListFragment : Fragment() {
         ViewModelProvider(requireActivity(), WorkspaceFactory(requireActivity().application))[WorkspaceViewModel::class.java]
     }
 
-    private var statusTab: EventFilter? = null
+    private var statusTab: EventFilter? = EventFilter.OPEN
     private var category: Category? = null
     private var query = ""
     private var lastState: WorkspaceState? = null
@@ -89,6 +89,16 @@ class ScheduleListFragment : Fragment() {
                 statusTab = if (statusTab == filter) null else filter
                 lastState?.let(::render)
             }
+        }
+
+        binding.editSearch.setOnEditorActionListener { v, actionId, event ->
+            val enter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.action == android.view.KeyEvent.ACTION_DOWN
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE || enter) {
+                v.clearFocus()
+                (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .hideSoftInputFromWindow(v.windowToken, 0)
+                true
+            } else false
         }
 
         binding.editSearch.doAfterTextChanged {

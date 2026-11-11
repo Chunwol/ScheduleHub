@@ -48,6 +48,8 @@ class MainActivity : AppCompatActivity() {
         })
 
         binding.pager.isUserInputEnabled = false
+
+        binding.pager.getChildAt(0)?.defaultFocusHighlightEnabled = false
         if (savedInstanceState == null) binding.pager.setCurrentItem(1, false)
 
         binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }

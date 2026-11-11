@@ -98,6 +98,26 @@ class CalendarFragment : Fragment() {
             dialog.show()
         }
 
+        val swipe = android.view.GestureDetector(requireContext(), object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+                val start = e1 ?: return false
+                val dx = e2.x - start.x
+                val dy = e2.y - start.y
+                if (kotlin.math.abs(dx) < 80 * resources.displayMetrics.density || kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.5f) return false
+                viewModel.selectDate(selectDay.plusDays(if (dx < 0) 1 else -1))
+                return true
+            }
+        })
+        binding.yesSchedule.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: android.view.MotionEvent): Boolean {
+                swipe.onTouchEvent(e)
+                return false
+            }
+        })
+        val emptySwipe = View.OnTouchListener { v, e -> swipe.onTouchEvent(e); if (e.action == android.view.MotionEvent.ACTION_UP) v.performClick(); true }
+        binding.noSchedule.setOnTouchListener(emptySwipe)
+        binding.selectedDate.setOnTouchListener(emptySwipe)
+
         binding.addSchedule.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -134,6 +154,15 @@ class CalendarFragment : Fragment() {
         adapter.submit(events)
         binding.noSchedule.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
         binding.yesSchedule.visibility = if (events.isEmpty()) View.GONE else View.VISIBLE
+
+        binding.yesSchedule.setPadding(binding.yesSchedule.paddingLeft, binding.yesSchedule.paddingTop, binding.yesSchedule.paddingRight, 0)
+        binding.yesSchedule.post {
+            _binding?.yesSchedule?.let { rv ->
+                if (rv.canScrollVertically(1) || rv.canScrollVertically(-1)) {
+                    rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, (100 * resources.displayMetrics.density).toInt())
+                }
+            }
+        }
 
         state.error?.let {
             Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()

@@ -12,6 +12,7 @@ class AiSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAiSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
 
         val settings = (application as ScheduleHubApp).aiSettings
         binding.radioCloud.isChecked = settings.cloud
