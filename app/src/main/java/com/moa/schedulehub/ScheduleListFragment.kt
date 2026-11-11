@@ -39,8 +39,8 @@ class ScheduleListFragment : Fragment() {
         ViewModelProvider(requireActivity(), WorkspaceFactory(requireActivity().application))[WorkspaceViewModel::class.java]
     }
 
-    // Moa처럼 상태 탭을 아무것도 안 골랐으면 모든 일정을 보여 준다
-    private var statusTab: EventFilter? = null
+    // 처음에는 미완료 탭이 골라져 있다. 같은 탭을 다시 누르면 풀려서 모든 일정을 보여 준다
+    private var statusTab: EventFilter? = EventFilter.OPEN
     private var category: Category? = null
     private var query = ""
     private var lastState: WorkspaceState? = null
@@ -93,6 +93,17 @@ class ScheduleListFragment : Fragment() {
                 statusTab = if (statusTab == filter) null else filter
                 lastState?.let(::render)
             }
+        }
+
+        // 엔터(검색)를 누르면 키보드만 내리고 포커스를 푼다. 포커스가 다음 칸으로 넘어가 화면이 회색으로 보이는 것을 막는다
+        binding.editSearch.setOnEditorActionListener { v, actionId, event ->
+            val enter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.action == android.view.KeyEvent.ACTION_DOWN
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE || enter) {
+                v.clearFocus()
+                (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .hideSoftInputFromWindow(v.windowToken, 0)
+                true
+            } else false
         }
 
         binding.editSearch.doAfterTextChanged {

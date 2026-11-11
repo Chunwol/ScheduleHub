@@ -33,6 +33,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityScheduleEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
         eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
 
         binding.btnBack.setOnClickListener { finish() }

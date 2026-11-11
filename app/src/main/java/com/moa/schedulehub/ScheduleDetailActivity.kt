@@ -31,6 +31,7 @@ class ScheduleDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityScheduleDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
         eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
 
         binding.btnBack.setOnClickListener { finish() }

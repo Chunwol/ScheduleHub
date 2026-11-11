@@ -53,6 +53,8 @@ class MainActivity : AppCompatActivity() {
         })
         // 좌우 밀기는 캘린더 안에서 월/일 이동에 쓰므로 탭 이동은 하단 버튼으로만, 슬라이드 애니메이션은 유지
         binding.pager.isUserInputEnabled = false
+        // 엔터를 누르면 안쪽 RecyclerView로 포커스가 가며 화면 전체가 회색으로 덮여 보이는 것을 막는다
+        binding.pager.getChildAt(0)?.defaultFocusHighlightEnabled = false
         if (savedInstanceState == null) binding.pager.setCurrentItem(1, false)
 
         binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }

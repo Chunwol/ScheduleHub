@@ -1,5 +1,6 @@
 package com.moa.schedulehub
 
+import android.app.Activity
 import android.app.Application
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -8,6 +9,9 @@ import android.graphics.Color
 import com.moa.schedulehub.core.model.Category
 import java.time.LocalTime
 import java.util.Locale
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.moa.schedulehub.core.data.createWorkspaceRepository
@@ -91,4 +95,14 @@ fun Context.pickTime(initial: LocalTime?, onPicked: (LocalTime) -> Unit) {
     val base = initial ?: LocalTime.of(14, 0)
     TimePickerDialog(this, { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },
         base.hour, base.minute, true).show()
+}
+
+/** 상태바·하단 제스처 바에 화면 내용이 겹치지 않게, 화면 전체에 그만큼 여백을 준다 */
+fun Activity.padForSystemBars() {
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
 }
