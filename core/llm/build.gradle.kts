@@ -34,6 +34,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // 온디바이스 모델 실행
     implementation(libs.mediapipe.tasks.genai)
+    // 클라우드 AI 호출 (수업에서 쓴 Retrofit + Gson)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

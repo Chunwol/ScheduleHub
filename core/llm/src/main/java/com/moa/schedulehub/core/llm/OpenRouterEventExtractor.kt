@@ -8,11 +8,12 @@ import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.gson.Gson
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import java.util.concurrent.TimeUnit
 import java.time.LocalDate
 
 /**
@@ -32,6 +33,20 @@ class OpenRouterEventExtractor(
     private val apiKey: () -> String,
     private val model: () -> String,
 ) : ActivityEventExtractor {
+
+    // 수업에서 한 방식 그대로 Retrofit 객체를 만든다. 연결 15초, 응답 60초까지 기다린다.
+    private val api: OpenRouterApi by lazy {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(OpenRouterApi::class.java)
+    }
 
     override val name: String get() = "클라우드 ${model()}"
 
@@ -77,43 +92,31 @@ class OpenRouterEventExtractor(
         check(key.isNotEmpty()) { "OpenRouter API 키를 설정해 주세요" }
         val modelName = model().trim().ifEmpty { DEFAULT_MODEL }
 
-        val body = JSONObject()
-            .put("model", modelName)
-            .put("temperature", 0)
-            .put(
-                "messages",
-                JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", "Answer with the requested JSON only. No explanation."))
-                    .put(JSONObject().put("role", "user").put("content", userContent(prompt, imageDataUrl)))
-            )
+        val request = ChatRequest(
+            model = modelName,
+            temperature = 0,
+            messages = listOf(
+                ChatMessage("system", "Answer with the requested JSON only. No explanation."),
+                ChatMessage("user", userContent(prompt, imageDataUrl)),
+            ),
+        )
 
-        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 60_000
-            doOutput = true
-            setRequestProperty("Authorization", "Bearer $key")
-            setRequestProperty("Content-Type", "application/json")
+        // 이미 백그라운드(Dispatchers.IO)에서 실행 중이라 execute()로 바로 기다린다
+        val response = api.chat("Bearer $key", request).execute()
+        if (!response.isSuccessful) {
+            val text = response.errorBody()?.string().orEmpty()
+            error("클라우드 AI 오류(${response.code()}): ${errorMessage(text)}")
         }
-        try {
-            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            check(code in 200..299) { "클라우드 AI 오류($code): ${errorMessage(text)}" }
-            val content = JSONObject(text).optJSONArray("choices")?.optJSONObject(0)
-                ?.optJSONObject("message")?.optString("content").orEmpty()
-            check(content.isNotBlank()) { "클라우드 AI가 빈 답을 돌려줬어요" }
-            return content
-        } finally {
-            connection.disconnect()
-        }
+        val content = response.body()?.choices?.firstOrNull()?.message?.content.orEmpty()
+        check(content.isNotBlank()) { "클라우드 AI가 빈 답을 돌려줬어요" }
+        return content
     }
 
     private fun userContent(prompt: String, imageDataUrl: String?): Any =
-        if (imageDataUrl == null) prompt else JSONArray()
-            .put(JSONObject().put("type", "text").put("text", prompt))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", imageDataUrl)))
+        if (imageDataUrl == null) prompt else listOf(
+            ContentPart(type = "text", text = prompt),
+            ContentPart(type = "image_url", imageUrl = ImageUrl(imageDataUrl)),
+        )
 
     /** 긴 변 1600px 이하 JPEG(품질 80)로 줄여 data URL로 만든다 */
     private fun toDataUrl(bytes: ByteArray): String? {
@@ -137,11 +140,12 @@ class OpenRouterEventExtractor(
     }
 
     private fun errorMessage(body: String): String =
-        runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrDefault(body.take(120))
+        runCatching { Gson().fromJson(body, ErrorResponse::class.java).error?.message }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: body.take(120)
 
     companion object {
         const val DEFAULT_MODEL = "openai/gpt-4o-mini"
-        private const val ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+        private const val BASE_URL = "https://openrouter.ai/api/v1/"
         private const val MAX_IMAGE_SIDE = 1600
         private const val MAX_IMAGE_BYTES = 1_000_000
         private const val IMAGE_HINT = " An image of the same poster is attached. Use it to check dates, times, places and links the text may have misread, but report only what the poster really shows."
