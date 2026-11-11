@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.moa.schedulehub.core.model.EventStatus
+import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.ActivityScheduleDetailBinding
@@ -56,7 +57,7 @@ class ScheduleDetailActivity : AppCompatActivity() {
         textTitle.text = event.title
         textDate.text = event.dateText()
         textCategory.text = event.category.label
-        textStatus.text = event.status.label
+        textStatus.text = event.phase().label
 
         textStart.text = "시작: " + event.startAt?.withOptionalTime(event.timeSpecified).orEmpty()
         textEnd.text = "종료: " + event.endAt?.withOptionalTime(event.endTimeSpecified).orEmpty()

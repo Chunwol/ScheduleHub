@@ -41,7 +41,7 @@ data class WorkspaceState(
     val selectedEvents get() = eventsByDate[selectedDate].orEmpty().sortedBy { it.startAt }
     val listEvents get() = matchingEvents.filter {
         val phase = it.phase(now)
-        (it.isVisible || phase == EventPhase.DONE) && eventFilter.matches(phase)
+        (it.isVisible || phase.isFinished) && eventFilter.matches(phase)
     }.let { if (eventFilter == EventFilter.DONE) it.sortedByDescending { e -> e.startAt } else it.sortedBy { e -> e.startAt } }
     val dayGroups get() = groupByStartDay(listEvents, newestFirst = eventFilter == EventFilter.DONE)
     val activityCards get() = workspace.activitySummaries(activityFilter, category, query, now)

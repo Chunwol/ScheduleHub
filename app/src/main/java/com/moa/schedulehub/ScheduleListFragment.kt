@@ -128,8 +128,8 @@ class ScheduleListFragment : Fragment() {
     private fun render(state: WorkspaceState) {
         lastState = state
         val events = state.workspace.events
-            .filter { it.isVisible || it.phase(state.now) == EventPhase.DONE }
-            .filter { statusTab == null || statusTab!!.matches(it.phase(state.now)) && (statusTab != EventFilter.OPEN || it.completedAt == null) }
+            .filter { it.isVisible || it.phase(state.now).isFinished }
+            .filter { statusTab == null || statusTab!!.matches(it.phase(state.now)) }
             .filter { category == null || it.category == category }
             .filter { it.title.contains(query, ignoreCase = true) }
             .sortedBy { it.startAt }

@@ -67,7 +67,7 @@ fun Workspace.activitySummaries(
                 activity = activity,
                 eventCount = own.size,
                 sourceCount = sourceCounts[activity.id] ?: 0,
-                nextEvent = own.filter { it.phase(now) != EventPhase.DONE }.minByOrNull { it.startAt ?: LocalDateTime.MAX },
+                nextEvent = own.filter { !it.phase(now).isFinished }.minByOrNull { it.startAt ?: LocalDateTime.MAX },
             )
         }
 }

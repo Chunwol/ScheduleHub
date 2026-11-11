@@ -21,7 +21,7 @@ data class ScheduleEvent(
     val category: Category = Category.ETC,
     /**
      * 사용자가 "일정 완료"를 누른 시각. null 이면 아직 끝내지 않은 일정이다.
-     * 날짜가 지났다는 뜻과는 다르다. 예정·진행 중·마감 임박은 저장하지 않고 시각으로 계산한다.
+     * 날짜가 지났다는 뜻과는 다르다. 예정·진행 중·종료는 저장하지 않고 시각으로 계산한다.
      */
     val completedAt: LocalDateTime? = null,
     /**
