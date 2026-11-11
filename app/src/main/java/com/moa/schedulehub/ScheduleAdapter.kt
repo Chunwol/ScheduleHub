@@ -45,17 +45,13 @@ class ScheduleAdapter(
             textCategory.text = item.category.label
 
             val phase = item.phase(now)
-            textStatus.text = when (phase) {
-                EventPhase.UPCOMING, EventPhase.URGENT -> "예정"
-                EventPhase.ONGOING -> "진행중"
-                EventPhase.DONE -> if (item.completedAt != null) "완료" else "종료"
-            }
+            textStatus.text = phase.label
             textStatus.setTextColor(
                 root.context.getColor(
                     when (phase) {
                         EventPhase.UPCOMING -> R.color.state_upcoming
-                        EventPhase.URGENT -> R.color.state_upcoming
                         EventPhase.ONGOING -> R.color.state_ongoing
+                        EventPhase.ENDED -> R.color.state_incomplete
                         EventPhase.DONE -> R.color.state_completed
                     }
                 )
