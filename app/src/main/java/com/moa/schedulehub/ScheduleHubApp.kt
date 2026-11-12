@@ -26,7 +26,7 @@ import com.moa.schedulehub.core.llm.OcrEvidenceFusion
 import com.moa.schedulehub.core.ocr.TextRecognizer
 import com.moa.schedulehub.core.reminder.ReminderScheduler
 import com.moa.schedulehub.core.reminder.createReminderScheduler
-import com.moa.schedulehub.widget.UpcomingWidgetProvider
+import com.moa.schedulehub.widget.EventWidgetProvider
 import com.moa.schedulehub.feature.capture.CaptureEntryPoint
 import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -114,7 +114,7 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
                 .catch { Log.w(TAG, "일정 목록을 지켜보지 못함: ${it.message}") }
                 .collect { workspace ->
                     reminders.sync(workspace.events)
-                    runCatching { UpcomingWidgetProvider.refresh(this@ScheduleHubApp) }
+                    runCatching { EventWidgetProvider.refresh(this@ScheduleHubApp) }
                     runCatching { imageStore.cleanupOrphans(
                         (workspace.events.mapNotNull { it.imageUri } + workspace.sources.mapNotNull { it.imageUri }).toSet()
                     ) }
