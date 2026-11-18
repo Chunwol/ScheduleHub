@@ -3,5 +3,5 @@
     <string name="widget_next_description">가장 가까운 일정 1건을 크게 보여줍니다</string>
     <string name="widget_month_description">이번 달 달력에 일정이 있는 날을 표시합니다</string>
     <string name="widget_quick_description">홈 화면에서 바로 일정을 추가합니다</string>
-    <string name="widget_description">다가오는 일정 3건을 홈 화면에서 확인합니다</string>
+    <string name="widget_description">가까운 일정 3건을 활동 색과 D-day 로 보여줍니다</string>
 </resources>

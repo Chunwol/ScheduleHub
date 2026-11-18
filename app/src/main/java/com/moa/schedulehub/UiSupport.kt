@@ -23,6 +23,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+const val EXTRA_ACTIVITY_ID = "activity_id"
+
+const val EXTRA_SOURCE_ID = "source_id"
+
 val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
 val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 

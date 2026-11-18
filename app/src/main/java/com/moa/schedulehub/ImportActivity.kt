@@ -52,6 +52,8 @@ class ImportActivity : AppCompatActivity() {
     private var lastError: String? = null
     private var finished = false
 
+    private var presetActivityId = 0L
+
     private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) startImage(uri)
     }
@@ -84,6 +86,7 @@ class ImportActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = goBack()
         })
 
+        presetActivityId = if (savedInstanceState == null) intent.getLongExtra(EXTRA_ACTIVITY_ID, 0L) else 0L
         setupMethodCards()
         setupDestination()
         setupReviewFields()
@@ -277,6 +280,12 @@ class ImportActivity : AppCompatActivity() {
         if (current == names) return
         binding.spinnerExisting.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, names)
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val preset = existingActivities.indexOfFirst { it.id == presetActivityId }
+        if (preset >= 0) {
+            presetActivityId = 0L
+            binding.spinnerExisting.setSelection(preset)
+            binding.groupDest.check(R.id.radioExisting)
+        }
     }
 
     private var prefillPlace = ""
