@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -44,9 +43,14 @@ class MainActivity : AppCompatActivity() {
 
         // 수업 때 한 ViewPager2 + FragmentStateAdapter
         binding.pager.adapter = object : FragmentStateAdapter(this) {
-            override fun getItemCount() = 2
+            override fun getItemCount() = 4
             override fun createFragment(position: Int): Fragment =
-                if (position == 0) CalendarFragment() else ScheduleListFragment()
+                when (position) {
+                    0 -> CalendarFragment()
+                    1 -> ScheduleListFragment()
+                    2 -> ActivityListFragment()
+                    else -> MyFragment()
+                }
         }
         binding.pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) = highlight(position)
@@ -59,19 +63,19 @@ class MainActivity : AppCompatActivity() {
 
         binding.navCalendar.setOnClickListener { binding.pager.currentItem = 0 }
         binding.navSchedule.setOnClickListener { binding.pager.currentItem = 1 }
-        binding.navActivity.setOnClickListener {
-            Toast.makeText(this, "활동 화면 연결 전입니다.", Toast.LENGTH_SHORT).show()
-        }
-        binding.navMy.setOnClickListener { startActivity(Intent(this, AiSettingsActivity::class.java)) }
+        binding.navActivity.setOnClickListener { binding.pager.currentItem = 2 }
+        binding.navMy.setOnClickListener { binding.pager.currentItem = 3 }
     }
 
-    /** 지금 보이는 탭만 파란색으로 (0 = 캘린더, 1 = 일정) */
+    /** 지금 보이는 탭만 파란색으로 (0 = 캘린더, 1 = 일정, 2 = 활동, 3 = 마이페이지) */
     private fun highlight(position: Int) {
         val on = android.graphics.Color.rgb(120, 179, 220)
         val off = android.graphics.Color.parseColor("#777777")
         mapOf<TextView, Boolean>(
             binding.navCalendar to (position == 0),
             binding.navSchedule to (position == 1),
+            binding.navActivity to (position == 2),
+            binding.navMy to (position == 3),
         ).forEach { (tab, selected) ->
             tab.setTextColor(if (selected) on else off)
             tab.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (selected) on else off)

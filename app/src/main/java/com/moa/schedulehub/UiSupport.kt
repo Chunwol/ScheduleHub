@@ -23,6 +23,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+/** 활동 상세·가져오기 화면에 활동을 넘길 때 쓰는 인텐트 값 */
+const val EXTRA_ACTIVITY_ID = "activity_id"
+
+/** 자료 보기 화면에 자료를 넘길 때 쓰는 인텐트 값 */
+const val EXTRA_SOURCE_ID = "source_id"
+
 val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
 val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
