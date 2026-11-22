@@ -9,13 +9,13 @@
     android:background="#F9FCFD"
     tools:context=".MainActivity">
 
-    <!-- 상단 로고: 탭을 넘겨도 움직이지 않는다 -->
     <LinearLayout
         android:id="@+id/titleRow"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="#FFFFFF"
         android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:paddingStart="18dp"
         android:paddingTop="16dp"
         android:paddingEnd="18dp"
@@ -39,6 +39,47 @@
             android:textColor="#161616"
             android:textSize="22sp"
             android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/btnSearch"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
+            android:src="@drawable/ic_search"
+            android:contentDescription="활동 검색"
+            android:visibility="gone"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <ImageView
+            android:id="@+id/btnAddActivity"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
+            android:src="@drawable/outline_add_2_24"
+            android:contentDescription="활동 추가"
+            android:visibility="gone"
+            android:clickable="true"
+            android:focusable="true" />
+
+       <TextView
+            android:id="@+id/btnSettings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="⚙"
+            android:textColor="#222222"
+            android:textSize="28sp"
+            android:contentDescription="설정"
+            android:visibility="gone"
+            android:clickable="true"
+            android:focusable="true" />
+
     </LinearLayout>
 
     <androidx.viewpager2.widget.ViewPager2
@@ -50,7 +91,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- 하단 네비게이션(수정이 조금더 필요함) -->
     <LinearLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
@@ -128,5 +168,4 @@
             android:focusable="true" />
 
     </LinearLayout>
-
 </androidx.constraintlayout.widget.ConstraintLayout>

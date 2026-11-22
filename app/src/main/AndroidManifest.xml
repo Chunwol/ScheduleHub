@@ -21,7 +21,6 @@
         <activity android:name=".ScheduleEditActivity" android:exported="false" />
         <activity android:name=".AlarmSettingsActivity" android:exported="false" />
         <activity android:name=".ImportActivity" android:exported="false" />
-        <activity android:name=".ActivityDetailActivity" android:exported="false" />
         <activity android:name=".SourceViewActivity" android:exported="false" />
         <activity android:name=".AiSettingsActivity" android:exported="false" />
         <receiver android:name=".widget.UpcomingWidgetProvider" android:exported="true">
@@ -52,5 +51,7 @@
             android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <activity android:name=".ActivityAddActivity" android:exported="false" />
+        <activity android:name=".ActivityDetailActivity" android:exported="false" />
     </application>
 </manifest>
