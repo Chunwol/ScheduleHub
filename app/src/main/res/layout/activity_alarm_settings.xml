@@ -73,7 +73,6 @@
                 android:textColor="#222222"
                 android:thumbTint="#FFFFFF"
                 android:trackTint="#B5DAEF" />
-
         </LinearLayout>
 
         <LinearLayout
@@ -191,7 +190,5 @@
             android:textAllCaps="false"
             android:background="@drawable/bg_add"
             android:backgroundTint="@null" />
-
     </LinearLayout>
-
 </ScrollView>

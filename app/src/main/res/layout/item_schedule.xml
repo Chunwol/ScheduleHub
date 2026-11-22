@@ -90,5 +90,4 @@
             android:background="@drawable/bg_status_chip" />
 
     </LinearLayout>
-
 </LinearLayout>

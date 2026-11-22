@@ -42,7 +42,6 @@
                     android:singleLine="true"
                     android:inputType="text"
                     android:textSize="13sp" />
-
             </LinearLayout>
 
             <LinearLayout
@@ -126,7 +125,6 @@
                     android:paddingEnd="12dp" />
 
             </HorizontalScrollView>
-
         </LinearLayout>
 
         <Spinner
@@ -135,7 +133,7 @@
             android:layout_height="1dp"
             android:visibility="gone" />
 
-        <androidx.recyclerview.widget.RecyclerView
+         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerSchedule"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -187,8 +185,8 @@
                 android:textColor="#9CA3AF"
                 android:textSize="12sp"
                 android:visibility="gone" />
-
         </LinearLayout>
+
         <Button
             android:id="@+id/btnAdd"
             android:layout_width="match_parent"
