@@ -1,8 +1,8 @@
 package com.moa.schedulehub
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
+import android.app.AlertDialog
 import android.os.Bundle
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Toast
@@ -15,73 +15,264 @@ import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.ActivityScheduleEditBinding
+import com.moa.schedulehub.databinding.DialogScheduleDatetimeBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Calendar
 
-/** 일정 등록·수정 화면. 일정 id 가 없으면 새로 등록한다 */
+// 일정 등록 및 수정 화면
 class ScheduleEditActivity : AppCompatActivity() {
     private lateinit var binding: ActivityScheduleEditBinding
-    private val viewModel by viewModels<WorkspaceViewModel> { WorkspaceFactory(application) }
+    private val viewModel by viewModels<WorkspaceViewModel> {
+        WorkspaceFactory(application)
+    }
+
     private var eventId = 0L
+    private var activityId = 0L
     private var existing: ScheduleEvent? = null
     private var filled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         binding = ActivityScheduleEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
         padForSystemBars()
-        eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
 
-        binding.btnBack.setOnClickListener { finish() }
+        eventId = intent.getLongExtra(
+            ReminderContract.EXTRA_EVENT_ID,
+            0L
+        )
+        activityId = intent.getLongExtra("activityId", 0L)
+
+        binding.btnBack.setOnClickListener {
+            finish()
+        }
 
         val categoryAdapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_item, listOf("전체") + Category.entries.map { it.label }
+            this,
+            android.R.layout.simple_spinner_item,
+            listOf("전체") + Category.entries.map { it.label }
         )
-        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+
+        categoryAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
         binding.spinnerCategory.adapter = categoryAdapter
 
-        binding.editStart.setOnClickListener {
-            pickDate(binding.editStart) { date -> binding.editDate.setText(date) }
+        if (activityId != 0L) {
+            binding.spinnerCategory.isEnabled = false
         }
-        binding.editEnd.setOnClickListener { pickDate(binding.editEnd) }
-        binding.editStartTime.setOnClickListener { pickTime(binding.editStartTime) }
-        binding.editEndTime.setOnClickListener { pickTime(binding.editEndTime) }
-        binding.btnSave.setOnClickListener { save() }
 
-        // 수정이면 저장된 일정을 한 번만 채운다
-        if (eventId != 0L) {
-            lifecycleScope.launch {
-                repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    viewModel.state.collect { state ->
-                        val event = state.workspace.events.firstOrNull { it.id == eventId }
-                        if (event != null && !filled) {
+        // 시작 날짜 선택
+        binding.editStart.setOnClickListener {
+            pickDateTime(
+                binding.editStart,
+                binding.editStartTime,
+                false
+            )
+        }
+
+        // 종료 날짜 선택
+        binding.editEnd.setOnClickListener {
+            pickDateTime(
+                binding.editEnd,
+                binding.editEndTime,
+                false
+            )
+        }
+
+        // 시작 시간 선택
+        binding.editStartTime.setOnClickListener {
+            pickDateTime(
+                binding.editStart,
+                binding.editStartTime,
+                true
+            )
+        }
+
+        // 종료 시간 선택
+        binding.editEndTime.setOnClickListener {
+            pickDateTime(
+                binding.editEnd,
+                binding.editEndTime,
+                true
+            )
+        }
+
+        binding.btnSave.setOnClickListener {
+            save()
+        }
+
+        // 기존 일정 정보와 상위 활동의 카테고리 확인
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    if (eventId != 0L && !filled) {
+                        val event = state.workspace.events
+                            .firstOrNull { it.id == eventId }
+
+                        if (event != null) {
                             filled = true
                             existing = event
                             fill(event)
+                            activityId = event.activityId ?: activityId
                         }
+                    }
+
+                    // 세부 일정에 상위 활동의 카테고리 적용
+                    if (activityId != 0L) {
+                        binding.spinnerCategory.isEnabled = false
+
+                        val activity = state.workspace.activities
+                            .firstOrNull { it.id == activityId }
+
+                        if (activity != null) {
+                            binding.spinnerCategory.setSelection(
+                                activity.category.ordinal + 1
+                            )
+                        }
+                    } else {
+                        binding.spinnerCategory.isEnabled = true
                     }
                 }
             }
         }
     }
 
+    // 기존 일정 정보를 입력창에 표시
     private fun fill(event: ScheduleEvent) = with(binding) {
         editTitle.setText(event.title)
         editDate.setText(event.dateText())
         editStart.setText(event.dateText())
-        editStartTime.setText(if (event.timeSpecified) event.startAt?.format(TIME_FORMAT).orEmpty() else "")
-        editEnd.setText(event.endAt?.format(DATE_FORMAT).orEmpty())
-        editEndTime.setText(if (event.endTimeSpecified) event.endAt?.format(TIME_FORMAT).orEmpty() else "")
+
+        editStartTime.setText(
+            if (event.timeSpecified) {
+                event.startAt?.format(TIME_FORMAT).orEmpty()
+            } else {
+                ""
+            }
+        )
+
+        editEnd.setText(
+            event.endAt?.format(DATE_FORMAT).orEmpty()
+        )
+
+        editEndTime.setText(
+            if (event.endTimeSpecified) {
+                event.endAt?.format(TIME_FORMAT).orEmpty()
+            } else {
+                ""
+            }
+        )
+
         editPlace.setText(event.place.orEmpty())
         editUrl.setText(event.link.orEmpty())
         editMemo.setText(event.memo.orEmpty())
-        spinnerCategory.setSelection(event.category.ordinal + 1)
+
+        spinnerCategory.setSelection(
+            event.category.ordinal + 1
+        )
     }
 
+    // 달력과 시간 선택기 표시
+    private fun pickDateTime(
+        dateInput: EditText,
+        timeInput: EditText,
+        showTime: Boolean
+    ) {
+        val picker = DialogScheduleDatetimeBinding.inflate(
+            layoutInflater
+        )
+
+        var selectedDate =
+            parseDate(dateInput.text.toString()) ?: LocalDate.now()
+
+        val calendar = Calendar.getInstance().apply {
+            set(
+                selectedDate.year,
+                selectedDate.monthValue - 1,
+                selectedDate.dayOfMonth
+            )
+        }
+
+        picker.calendarPicker.date = calendar.timeInMillis
+
+        // 달력에서 선택한 날짜 저장
+        picker.calendarPicker.setOnDateChangeListener {
+                _, year, month, day ->
+
+            selectedDate = LocalDate.of(
+                year,
+                month + 1,
+                day
+            )
+        }
+
+        val selectedTime =
+            parseTime(timeInput.text.toString()) ?: LocalTime.now()
+
+        picker.timePicker.setIs24HourView(true)
+        picker.timePicker.hour = selectedTime.hour
+        picker.timePicker.minute = selectedTime.minute
+
+        // 라디오버튼으로 날짜와 시간 선택기 전환
+        picker.radioPicker.setOnCheckedChangeListener {
+                _, checkedId ->
+
+            if (checkedId == R.id.radioDate) {
+                picker.calendarPicker.visibility = View.VISIBLE
+                picker.timePicker.visibility = View.GONE
+            } else {
+                picker.calendarPicker.visibility = View.GONE
+                picker.timePicker.visibility = View.VISIBLE
+            }
+        }
+
+        if (showTime) {
+            picker.radioPicker.check(R.id.radioTime)
+        } else {
+            picker.radioPicker.check(R.id.radioDate)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("날짜 / 시간 설정")
+            .setView(picker.root)
+            .setNegativeButton("취소", null)
+            .setPositiveButton("확인") { _, _ ->
+
+                if (picker.radioTime.isChecked) {
+
+                    // 선택한 시간 입력창에 반영
+                    val time = LocalTime.of(
+                        picker.timePicker.hour,
+                        picker.timePicker.minute
+                    )
+
+                    timeInput.setText(
+                        time.format(TIME_FORMAT)
+                    )
+
+                } else {
+
+                    // 선택한 날짜 입력창에 반영
+                    val date = selectedDate.format(DATE_FORMAT)
+
+                    dateInput.setText(date)
+
+                    // 시작일 선택 시 editDate도 갱신
+                    if (dateInput === binding.editStart) {
+                        binding.editDate.setText(date)
+                    }
+                }
+            }
+            .show()
+    }
+
+    // 입력값을 확인하고 일정 등록 또는 수정
     private fun save() = with(binding) {
         val title = editTitle.text.toString().trim()
         val startDate = parseDate(editStart.text.toString())
@@ -89,37 +280,105 @@ class ScheduleEditActivity : AppCompatActivity() {
         val startTime = parseTime(editStartTime.text.toString())
         val endTime = parseTime(editEndTime.text.toString())
 
+        // 세부 일정은 상위 활동의 카테고리 사용
+        val activity = if (activityId != 0L) {
+            viewModel.state.value.workspace.activities
+                .firstOrNull { it.id == activityId }
+        } else {
+            null
+        }
+
+        val category = if (activityId != 0L) {
+            activity?.category
+        } else {
+            Category.entries.getOrNull(
+                spinnerCategory.selectedItemPosition - 1
+            )
+        }
+
+        // 필수 입력값과 날짜 순서 확인
         val problem = when {
-            title.isBlank() || editDate.text.isBlank() -> "제목과 날짜를 입력하세요."
-            spinnerCategory.selectedItemPosition == 0 -> "카테고리를 선택하세요."
-            eventId == 0L && (startDate == null || endDate == null) -> "시작일과 종료일을 선택하세요."
-            startDate == null -> "시작일을 선택하세요."
-            endDate != null && endDate.isBefore(startDate) -> "종료일은 시작일보다 빠를 수 없습니다."
-            endDate == startDate && startTime != null && endTime != null && endTime.isBefore(startTime) ->
+            title.isBlank() || editDate.text.isBlank() ->
+                "제목과 날짜를 입력하세요."
+
+            activityId != 0L && activity == null ->
+                "연결된 활동을 찾을 수 없습니다."
+
+            category == null ->
+                "카테고리를 선택하세요."
+
+            eventId == 0L &&
+                    (startDate == null || endDate == null) ->
+                "시작일과 종료일을 선택하세요."
+
+            startDate == null ->
+                "시작일을 선택하세요."
+
+            endDate != null && endDate.isBefore(startDate) ->
+                "종료일은 시작일보다 빠를 수 없습니다."
+
+            endDate == startDate &&
+                    startTime != null &&
+                    endTime != null &&
+                    endTime.isBefore(startTime) ->
                 "종료 시간은 시작 시간보다 빠를 수 없습니다."
+
             else -> null
         }
-        if (problem != null || startDate == null) return@with toast(problem ?: "시작일을 선택하세요.")
 
-        // 새 일정의 알림은 Moa처럼 "알림 없음"으로 시작한다
-        val base = existing ?: ScheduleEvent(title = title, reminders = emptyList())
-        val event = base.copy(
+        if (problem != null || startDate == null || category == null) {
+            return@with toast(
+                problem ?: "시작일을 선택하세요."
+            )
+        }
+
+        // 새 일정의 알림은 알림 없음이 기본값
+        val base = existing ?: ScheduleEvent(
             title = title,
-            startAt = startDate.atTime(startTime ?: LocalTime.MIDNIGHT),
-            timeSpecified = startTime != null,
-            endAt = endDate?.atTime(endTime ?: LocalTime.MIDNIGHT),
-            endTimeSpecified = endDate != null && endTime != null,
-            place = editPlace.text.toString().trim().ifBlank { null },
-            link = editUrl.text.toString().trim().ifBlank { null },
-            memo = editMemo.text.toString().trim().ifBlank { null },
-            category = Category.entries[spinnerCategory.selectedItemPosition - 1],
+            reminders = emptyList()
         )
 
+        val place = editPlace.text.toString().trim()
+        val link = editUrl.text.toString().trim()
+        val memo = editMemo.text.toString().trim()
+
+        // 입력한 정보로 일정 데이터 생성
+        val event = base.copy(
+            title = title,
+            activityId = if (activityId != 0L) {
+                activityId
+            } else {
+                base.activityId
+            },
+            startAt = startDate.atTime(
+                startTime ?: LocalTime.MIDNIGHT
+            ),
+            timeSpecified = startTime != null,
+            endAt = endDate?.atTime(
+                endTime ?: LocalTime.MIDNIGHT
+            ),
+            endTimeSpecified =
+                endDate != null && endTime != null,
+            place = if (place.isEmpty()) null else place,
+            link = if (link.isEmpty()) null else link,
+            memo = if (memo.isEmpty()) null else memo,
+            category = category
+        )
         btnSave.isEnabled = false
+
+        // 일정 저장 후 성공 또는 오류 메시지 표시
         lifecycleScope.launch {
-            val error = viewModel.runWrite { saveEvent(event) }
+            val error = viewModel.runWrite {
+                saveEvent(event)
+            }
             if (error == null) {
-                toast(if (eventId == 0L) "등록되었습니다." else "수정되었습니다.")
+                toast(
+                    if (eventId == 0L) {
+                        "등록되었습니다."
+                    } else {
+                        "수정되었습니다."
+                    }
+                )
                 finish()
             } else {
                 btnSave.isEnabled = true
@@ -128,23 +387,9 @@ class ScheduleEditActivity : AppCompatActivity() {
         }
     }
 
-    private fun pickDate(target: EditText, also: (String) -> Unit = {}) {
-        val initial = parseDate(target.text.toString()) ?: LocalDate.now()
-        DatePickerDialog(this, { _, year, month, day ->
-            val text = LocalDate.of(year, month + 1, day).format(DATE_FORMAT)
-            target.setText(text)
-            also(text)
-        }, initial.year, initial.monthValue - 1, initial.dayOfMonth).show()
-    }
-
-    private fun pickTime(target: EditText) {
-        val now = Calendar.getInstance()
-        TimePickerDialog(this, { _, hour, minute ->
-            target.setText("%02d:%02d".format(hour, minute))
-        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show()
-    }
-
-    private fun parseTime(text: String): LocalTime? = runCatching { LocalTime.parse(text, TIME_FORMAT) }.getOrNull()
-
+    private fun parseTime(text: String): LocalTime? =
+        runCatching {
+            LocalTime.parse(text, TIME_FORMAT)
+        }.getOrNull()
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }

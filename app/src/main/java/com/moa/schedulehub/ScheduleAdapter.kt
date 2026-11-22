@@ -59,7 +59,8 @@ class ScheduleAdapter(
             )
             imageCategory.setImageResource(
                 when (item.category) {
-                    Category.CONTEST, Category.COMPETITION -> R.drawable.cat_contest
+                    Category.CONTEST -> R.drawable.cat_idea
+                    Category.COMPETITION -> R.drawable.cat_contest
                     Category.EMPLOYMENT -> R.drawable.cat_job
                     Category.SCHOOL -> R.drawable.cat_school
                     Category.CLUB -> R.drawable.cat_club

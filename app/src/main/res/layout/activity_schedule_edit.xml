@@ -13,7 +13,6 @@
         android:orientation="vertical"
         android:paddingBottom="24dp">
 
-        <!-- 상단 헤더 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -55,7 +54,6 @@
             android:layout_height="1dp"
             android:background="#E5E8EB" />
 
-        <!-- 제목 / 카테고리 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -113,7 +111,6 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone"
                 android:inputType="date" />
-
         </LinearLayout>
 
         <View
@@ -123,7 +120,6 @@
             android:layout_marginEnd="16dp"
             android:background="#E1E5E8" />
 
-        <!-- 시작일, 종료일 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -177,7 +173,6 @@
                     android:paddingEnd="12dp"
                     android:textColor="#333333"
                     android:textSize="13sp" />
-
             </LinearLayout>
 
             <TextView
@@ -227,7 +222,6 @@
                     android:textSize="13sp" />
 
             </LinearLayout>
-
         </LinearLayout>
 
         <View
@@ -237,7 +231,6 @@
             android:layout_marginEnd="16dp"
             android:background="#E1E5E8" />
 
-        <!-- 장소, URL, 메모 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -314,7 +307,6 @@
 
         </LinearLayout>
 
-        <!-- 저장 버튼 -->
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
@@ -332,5 +324,4 @@
             android:textStyle="bold" />
 
     </LinearLayout>
-
 </ScrollView>

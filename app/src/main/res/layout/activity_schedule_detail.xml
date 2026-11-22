@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:paddingBottom="24dp">
 
-        <!-- 상단 헤더 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -61,8 +60,7 @@
             android:layout_height="1dp"
             android:background="#E5E8EB" />
 
-        <!-- 일정 제목과 기본 정보 -->
-        <LinearLayout
+       <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -125,8 +123,7 @@
 
         </LinearLayout>
 
-        <!-- 상세 정보 -->
-        <LinearLayout
+       <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="18dp"
@@ -150,8 +147,7 @@
                 android:layout_marginBottom="6dp"
                 android:background="#ECEFF1" />
 
-            <!-- 시작일 -->
-            <TextView
+           <TextView
                 android:id="@+id/textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -161,7 +157,6 @@
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
 
-            <!-- 종료일 -->
             <TextView
                 android:id="@+id/textEnd"
                 android:layout_width="match_parent"
@@ -172,7 +167,6 @@
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
 
-            <!-- 장소 -->
             <TextView
                 android:id="@+id/textPlace"
                 android:layout_width="match_parent"
@@ -183,7 +177,6 @@
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
 
-            <!-- URL -->
             <TextView
                 android:id="@+id/textUrl"
                 android:layout_width="match_parent"
@@ -194,7 +187,6 @@
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
 
-            <!-- 메모 -->
             <TextView
                 android:id="@+id/textMemo"
                 android:layout_width="match_parent"
@@ -205,7 +197,6 @@
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
 
-            <!-- 알림 -->
             <TextView
                 android:id="@+id/textAlarm"
                 android:layout_width="match_parent"
@@ -215,10 +206,8 @@
                 android:textSize="14sp"
                 android:textColor="#555555"
                 android:lineSpacingExtra="4dp" />
-
         </LinearLayout>
 
-        <!-- 완료 여부 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -245,7 +234,6 @@
 
         </LinearLayout>
 
-        <!-- 수정 버튼 -->
         <Button
             android:id="@+id/btnEdit"
             android:layout_width="match_parent"
@@ -263,5 +251,4 @@
             android:backgroundTint="@null" />
 
     </LinearLayout>
-
 </ScrollView>
