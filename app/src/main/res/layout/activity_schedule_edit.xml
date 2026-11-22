@@ -111,7 +111,6 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone"
                 android:inputType="date" />
-
         </LinearLayout>
 
         <View
@@ -174,7 +173,6 @@
                     android:paddingEnd="12dp"
                     android:textColor="#333333"
                     android:textSize="13sp" />
-
             </LinearLayout>
 
             <TextView
@@ -224,7 +222,6 @@
                     android:textSize="13sp" />
 
             </LinearLayout>
-
         </LinearLayout>
 
         <View
@@ -327,5 +324,4 @@
             android:textStyle="bold" />
 
     </LinearLayout>
-
 </ScrollView>

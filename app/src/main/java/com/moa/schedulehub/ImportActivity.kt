@@ -52,8 +52,6 @@ class ImportActivity : AppCompatActivity() {
     private var lastError: String? = null
     private var finished = false
 
-    private var presetActivityId = 0L
-
     private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) startImage(uri)
     }
@@ -67,6 +65,11 @@ class ImportActivity : AppCompatActivity() {
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pages?.firstOrNull()?.imageUri
         if (uri != null) startImage(uri)
     }
+
+    private val targetActivityId by lazy {
+        intent.getLongExtra("activityId", 0L)
+    }
+    private var targetApplied = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,10 +89,19 @@ class ImportActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = goBack()
         })
 
-        presetActivityId = if (savedInstanceState == null) intent.getLongExtra(EXTRA_ACTIVITY_ID, 0L) else 0L
         setupMethodCards()
         setupDestination()
         setupReviewFields()
+
+        val selectedMethod = intent.getStringExtra("importMethod")
+
+        method = Method.entries.firstOrNull {
+            it.name == selectedMethod
+        }
+
+        if (method != null) {
+            confirmMethod()
+        }
 
         binding.btnPrimary.setOnClickListener { onPrimary() }
 
@@ -239,6 +251,24 @@ class ImportActivity : AppCompatActivity() {
         existingActivities = state.workspace.activities
         updateExistingSpinner()
 
+        if (!targetApplied && targetActivityId != 0L) {
+            val index = existingActivities.indexOfFirst {
+                it.id == targetActivityId
+            }
+
+            if (index >= 0) {
+                targetApplied = true
+
+                binding.radioExisting.isChecked = true
+                binding.spinnerExisting.setSelection(index)
+
+                viewModel.destination(
+                    Destination.EXISTING,
+                    targetActivityId
+                )
+            }
+        }
+
         val review = !state.working && state.stage == 1
         binding.panelLoading.visibility = if (state.working) View.VISIBLE else View.GONE
         binding.panelReview.visibility = if (review) View.VISIBLE else View.GONE
@@ -280,12 +310,6 @@ class ImportActivity : AppCompatActivity() {
         if (current == names) return
         binding.spinnerExisting.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, names)
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        val preset = existingActivities.indexOfFirst { it.id == presetActivityId }
-        if (preset >= 0) {
-            presetActivityId = 0L
-            binding.spinnerExisting.setSelection(preset)
-            binding.groupDest.check(R.id.radioExisting)
-        }
     }
 
     private var prefillPlace = ""

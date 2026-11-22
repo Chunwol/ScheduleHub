@@ -1,180 +1,262 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9FCFD"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="#F9FCFD">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#FFFFFF"
-        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp">
+        android:gravity="center_vertical"
+        android:background="#FFFFFF">
 
         <TextView
             android:id="@+id/btnBack"
             android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_height="match_parent"
             android:gravity="center"
             android:text="‹"
-            android:textColor="#222222"
-            android:textSize="32sp" />
+            android:textSize="32sp"
+            android:textColor="#222222" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="활동"
-            android:textColor="#222222"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:text="활동 상세"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#222222" />
 
         <TextView
             android:id="@+id/btnMenu"
             android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_height="match_parent"
             android:gravity="center"
             android:text="⋮"
-            android:textColor="#333333"
-            android:textSize="24sp" />
+            android:textSize="24sp"
+            android:textColor="#222222" />
+
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingBottom="12dp">
+        android:padding="20dp"
+        android:background="#FFFFFF">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/textCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:minHeight="28dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:text="학교생활"
+                android:textSize="12sp"
+                android:textColor="#527FA6"
+                android:background="@drawable/bg_activity_badge" />
+
+            <TextView
+                android:id="@+id/textStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:minHeight="28dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:text="진행 중"
+                android:textSize="12sp"
+                android:textColor="#4B9978"
+                android:background="@drawable/bg_status_badge" />
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="#161616"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="12dp"
+            android:text="스마트앱 프로젝트 팀플"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#222222" />
 
-        <TextView
-            android:id="@+id/textMeta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="#78B3DC"
-            android:textSize="13sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/textNext"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="#333333"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/textDday"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="#FFFFFF"
-        android:orientation="horizontal">
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:background="#FFFFFF">
 
         <TextView
-            android:id="@+id/tabEvents"
+            android:id="@+id/btnSchedule"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_status_tab"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
             android:text="일정"
-            android:textColor="#A0A4AA"
-            android:textSize="13sp" />
+            android:textSize="14sp"
+            android:textColor="#78B3DC" />
 
         <TextView
-            android:id="@+id/tabInfo"
+            android:id="@+id/btnInfo"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_status_tab"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:text="정보"
-            android:textColor="#A0A4AA"
-            android:textSize="13sp" />
+            android:text="상세 정보"
+            android:textSize="14sp"
+            android:textColor="#777777" />
 
         <TextView
-            android:id="@+id/tabSources"
+            android:id="@+id/btnSource"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_status_tab"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
             android:text="자료"
-            android:textColor="#A0A4AA"
-            android:textSize="13sp" />
+            android:textSize="14sp"
+            android:textColor="#777777" />
+
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#E8ECEF" />
-
-    <ScrollView
+  <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
         <LinearLayout
-            android:id="@+id/content"
+            android:id="@+id/layoutSchedule"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical"
-            android:paddingTop="8dp"
-            android:paddingBottom="16dp" />
-    </ScrollView>
+            android:padding="16dp">
 
-    <TextView
-        android:id="@+id/btnAddSource"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_margin="16dp"
-        android:background="@drawable/basic_button"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:text="자료·공지 추가"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+            <TextView
+                android:id="@+id/textScheduleCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="전체 일정 0개"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#222222" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="16dp" />
+
+            <Button
+                android:id="@+id/btnAddSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:text="일정 추가"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#78B3DC" />
+
+        </LinearLayout>
+
+      <LinearLayout
+            android:id="@+id/layoutInfo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="장소"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#222222" />
+
+            <TextView
+                android:id="@+id/textPlace"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="등록된 장소가 없습니다."
+                android:textSize="14sp"
+                android:textColor="#777777" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="메모"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#222222" />
+
+            <TextView
+                android:id="@+id/textMemo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="등록된 메모가 없습니다."
+                android:textSize="14sp"
+                android:textColor="#777777" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutSource"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/textSourceCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="등록된 자료 0개"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#222222" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerSource"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="16dp" />
+
+            <Button
+                android:id="@+id/btnAddSource"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:text="자료 추가"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#78B3DC" />
+
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

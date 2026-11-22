@@ -1,259 +1,708 @@
 package com.moa.schedulehub
 
+import android.app.Dialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.LayoutInflater
+import android.view.Gravity
 import android.view.View
-import android.widget.EditText
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.PopupWindow
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
-import androidx.activity.viewModels
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.moa.schedulehub.core.model.ActivityDetail
 import com.moa.schedulehub.core.model.ActivityStatus
-import com.moa.schedulehub.core.model.EventPhase
+import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.activityDetail
-import com.moa.schedulehub.core.model.dday
-import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.ActivityActivityDetailBinding
-import com.moa.schedulehub.databinding.ItemCalendarEventBinding
+import com.moa.schedulehub.databinding.DialogSourceAddBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
-import com.moa.schedulehub.widget.ddayColor
-import com.moa.schedulehub.widget.ddayText
 import kotlinx.coroutines.launch
 
 class ActivityDetailActivity : AppCompatActivity() {
-    private enum class Tab { EVENTS, INFO, SOURCES }
 
     private lateinit var binding: ActivityActivityDetailBinding
-    private val viewModel by viewModels<WorkspaceViewModel> { WorkspaceFactory(application) }
+    private lateinit var adapter: ActivityScheduleAdapter
+
+    private val viewModel by lazy {
+        ViewModelProvider(
+            this,
+            WorkspaceFactory(application)
+        )[WorkspaceViewModel::class.java]
+    }
+
     private var activityId = 0L
-    private var tab = Tab.EVENTS
-    private var detail: ActivityDetail? = null
+    private var tab = 0
     private var deleting = false
+
+    private val blue = Color.rgb(120, 179, 220)
+    private val red = Color.rgb(227, 78, 78)
+    private val gray = Color.rgb(119, 119, 119)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         binding = ActivityActivityDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
         padForSystemBars()
-        activityId = intent.getLongExtra(EXTRA_ACTIVITY_ID, 0L)
 
-        binding.btnBack.setOnClickListener { finish() }
-        binding.btnMenu.setOnClickListener(::showMenu)
-        binding.tabEvents.setOnClickListener { show(Tab.EVENTS) }
-        binding.tabInfo.setOnClickListener { show(Tab.INFO) }
-        binding.tabSources.setOnClickListener { show(Tab.SOURCES) }
+        activityId = intent.getLongExtra("activityId", 0L)
+
+        if (activityId == 0L) {
+            finish()
+            return
+        }
+
+        adapter = ActivityScheduleAdapter { event ->
+            val intent = Intent(
+                this,
+                ScheduleDetailActivity::class.java
+            )
+            intent.putExtra(
+                ReminderContract.EXTRA_EVENT_ID,
+                event.id
+            )
+            startActivity(intent)
+        }
+
+        binding.recyclerSchedule.layoutManager =
+            LinearLayoutManager(this)
+        binding.recyclerSchedule.adapter = adapter
+
+        binding.btnBack.setOnClickListener {
+            finish()
+        }
+
+        binding.btnMenu.setOnClickListener {
+            showMenu()
+        }
+
+        binding.textCategory.setOnClickListener {
+            showCategoryDialog()
+        }
+
+        binding.btnSchedule.setOnClickListener {
+            showTab(0)
+        }
+
+        binding.btnInfo.setOnClickListener {
+            showTab(1)
+        }
+
+        binding.btnSource.setOnClickListener {
+            showTab(2)
+        }
+
+        binding.btnAddSchedule.setOnClickListener {
+            val intent = Intent(
+                this,
+                ScheduleEditActivity::class.java
+            )
+            intent.putExtra("activityId", activityId)
+            startActivity(intent)
+        }
         binding.btnAddSource.setOnClickListener {
-            startActivity(Intent(this, ImportActivity::class.java).putExtra(EXTRA_ACTIVITY_ID, activityId))
+            showSourceDialog()
         }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
 
-                    val found = state.workspace.activityDetail(activityId)
-                    if (found == null) {
-                        if (deleting || state.workspace.activities.isNotEmpty()) finish()
-                        return@collect
-                    }
-                    detail = found
-                    bind(found, state.now)
-                }
-            }
-        }
-    }
+                    val detail = state.workspace.activityDetail(activityId)
 
-    private fun show(value: Tab) {
-        tab = value
-        detail?.let { bindContent(it, viewModel.state.value.now) }
-    }
+                    if (deleting && !state.saving) {
+                        if (state.error != null) {
+                            deleting = false
 
-    private fun bind(d: ActivityDetail, now: java.time.LocalDateTime) {
-        val a = d.activity
-        binding.textTitle.text = a.title
-        binding.textMeta.text = "${a.category.label} · ${a.status.label}"
-        val next = d.events.filter { !it.phase(now).isFinished }.minByOrNull { it.startAt ?: java.time.LocalDateTime.MAX }
-        binding.textNext.text = if (next != null) "다음 일정  ${next.title}" else "다음 일정 없음"
-        val dday = if (a.status == ActivityStatus.ACTIVE) next?.dday(now.toLocalDate()) else null
-        binding.textDday.visibility = if (dday == null || dday.days < 0) View.GONE else View.VISIBLE
-        if (dday != null) {
-            binding.textDday.text = ddayText(dday)
-            binding.textDday.setTextColor(ddayColor(dday))
-        }
-        bindContent(d, now)
-    }
-
-    private fun bindContent(d: ActivityDetail, now: java.time.LocalDateTime) {
-        listOf(binding.tabEvents to Tab.EVENTS, binding.tabInfo to Tab.INFO, binding.tabSources to Tab.SOURCES).forEach { (view, value) ->
-            view.isSelected = tab == value
-            view.setTextColor(if (view.isSelected) Color.rgb(120, 179, 220) else Color.GRAY)
-        }
-        val box = binding.content
-        box.removeAllViews()
-        when (tab) {
-            Tab.EVENTS -> if (d.events.isEmpty()) box.addView(note("등록된 일정이 없어요.\n아래 버튼으로 자료나 공지를 추가해 보세요.")) else d.events.forEach { event ->
-                val row = ItemCalendarEventBinding.inflate(LayoutInflater.from(this), box, false)
-                row.textTitle.text = event.title
-                val phase = event.phase(now)
-                row.textRange.text = event.rangeText() + if (phase == EventPhase.UPCOMING) "" else " · ${phase.label}"
-                row.textPlace.text = event.place.orEmpty()
-                row.rowPlace.visibility = if (event.place.isNullOrBlank()) View.GONE else View.VISIBLE
-                row.viewColor.background = GradientDrawable().apply {
-                    cornerRadius = 10f * resources.displayMetrics.density
-                    setColor(d.activity.category.pastel())
-                }
-                row.root.setOnClickListener {
-                    startActivity(Intent(this, ScheduleDetailActivity::class.java).putExtra(ReminderContract.EXTRA_EVENT_ID, event.id))
-                }
-                box.addView(row.root)
-            }
-            Tab.INFO -> {
-                box.addView(label("활동 메모"))
-                box.addView(body(d.activity.memo.ifBlank { "메모가 없어요." }))
-                box.addView(label("장소"))
-                box.addView(body(d.activity.place?.takeIf { it.isNotBlank() } ?: "장소가 없어요."))
-                box.addView(outlineButton("정보 수정") { askEdit(d) })
-            }
-            Tab.SOURCES -> {
-                box.addView(label("등록한 자료 ${d.sources.size}개"))
-                if (d.sources.isEmpty()) box.addView(note("등록한 자료가 없어요."))
-                d.sources.forEach { source ->
-                    val row = TextView(this).apply {
-                        text = "${source.title}\n${source.createdAt.format(DATE_FORMAT)} 저장"
-                        setTextColor(Color.parseColor("#222222"))
-                        textSize = 14f
-                        setLineSpacing(dp(3).toFloat(), 1f)
-                        setPadding(dp(20), dp(12), dp(20), dp(12))
-                        setOnClickListener {
-                            startActivity(Intent(this@ActivityDetailActivity, SourceViewActivity::class.java).putExtra(EXTRA_SOURCE_ID, source.id))
+                            Toast.makeText(
+                                this@ActivityDetailActivity,
+                                state.error,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else if (detail == null) {
+                            finish()
+                            return@collect
                         }
                     }
-                    box.addView(row)
+
+                    if (detail != null) {
+                        showDetail(detail)
+                    }
                 }
             }
         }
+
+        showTab(0)
     }
 
-    private fun showMenu(anchor: View) {
-        val d = detail ?: return
-        val menu = PopupMenu(this, anchor)
-        menu.menu.add(0, 1, 0, if (d.activity.status == ActivityStatus.ACTIVE) "활동 완료" else "진행 중으로 되돌리기")
-        menu.menu.add(0, 2, 1, "정보 수정")
-        menu.menu.add(0, 3, 2, "활동 삭제")
-        menu.setOnMenuItemClickListener {
-            when (it.itemId) {
-                1 -> toggleStatus(d)
-                2 -> askEdit(d)
-                else -> askDelete(d)
+    private fun showDetail(detail: ActivityDetail) {
+        val activity = detail.activity
+
+        binding.textTitle.text = activity.title
+        binding.textCategory.text = activity.category.label
+        binding.textStatus.text = activity.status.label
+
+        binding.textPlace.text =
+            activity.place?.takeIf { it.isNotBlank() }
+                ?: "등록된 장소가 없습니다."
+
+        binding.textMemo.text =
+            activity.memo.ifBlank {
+                "등록된 메모가 없습니다."
             }
-            true
-        }
-        menu.show()
+
+        binding.textScheduleCount.text =
+            "전체 일정 ${detail.events.size}개"
+
+        binding.textSourceCount.text =
+            "등록된 자료 ${detail.sources.size}개"
+
+        adapter.update(detail.events)
     }
 
-    private fun toggleStatus(d: ActivityDetail) {
-        if (d.activity.status == ActivityStatus.ACTIVE) {
-            AlertDialog.Builder(this)
-                .setTitle("활동을 완료할까요?")
-                .setMessage("이 활동의 모든 일정도 완료 상태로 바뀌어요.")
-                .setNegativeButton("취소", null)
-                .setPositiveButton("완료") { _, _ -> viewModel.setActivityStatus(d.activity.id, ActivityStatus.COMPLETED) }
-                .show()
-        } else {
-            viewModel.setActivityStatus(d.activity.id, ActivityStatus.ACTIVE)
-        }
+    private fun showTab(selected: Int) {
+        tab = selected
+
+        binding.layoutSchedule.visibility =
+            if (tab == 0) View.VISIBLE else View.GONE
+
+        binding.layoutInfo.visibility =
+            if (tab == 1) View.VISIBLE else View.GONE
+
+        binding.layoutSource.visibility =
+            if (tab == 2) View.VISIBLE else View.GONE
+
+        binding.btnSchedule.setTextColor(
+            if (tab == 0) blue else gray
+        )
+
+        binding.btnInfo.setTextColor(
+            if (tab == 1) blue else gray
+        )
+
+        binding.btnSource.setTextColor(
+            if (tab == 2) blue else gray
+        )
     }
 
-    private fun askEdit(d: ActivityDetail) {
-        fun field(hint: String, value: String, lines: Int = 1) = EditText(this).apply {
-            this.hint = hint
-            setText(value)
-            if (lines == 1) setSingleLine() else { minLines = lines; gravity = android.view.Gravity.TOP }
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun rounded(
+        color: Int,
+        radius: Int,
+        stroke: Int? = null
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radius).toFloat()
+            setColor(color)
+
+            if (stroke != null) {
+                setStroke(dp(1), stroke)
+            }
         }
-        val name = field("활동 이름", d.activity.title)
-        val place = field("장소", d.activity.place.orEmpty())
-        val memo = field("메모", d.activity.memo, 3)
-        val box = LinearLayout(this).apply {
+    }
+    private fun showMenu() {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(8), dp(24), 0)
-            addView(name); addView(place); addView(memo)
+            background = rounded(Color.WHITE, 10)
+            elevation = dp(6).toFloat()
         }
-        AlertDialog.Builder(this)
-            .setTitle("정보 수정")
-            .setView(box)
-            .setNegativeButton("취소", null)
-            .setPositiveButton("저장") { _, _ ->
-                viewModel.saveActivity(
-                    d.activity.copy(title = name.text.toString(), place = place.text.toString().trim().ifEmpty { null }, memo = memo.text.toString().trim())
-                )
-            }
-            .show()
-    }
 
-    private fun askDelete(d: ActivityDetail) {
-        AlertDialog.Builder(this)
-            .setTitle("활동을 삭제할까요?")
-            .setMessage("이 활동의 모든 일정과 자료가 함께 삭제돼요. 되돌릴 수 없어요.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("삭제") { _, _ ->
-                deleting = true
-                lifecycleScope.launch {
-                    viewModel.runWrite { deleteActivity(d.activity.id) }
-                    finish()
+        val popup = PopupWindow(
+            content,
+            dp(176),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            setBackgroundDrawable(
+                ColorDrawable(Color.TRANSPARENT)
+            )
+            isOutsideTouchable = true
+            elevation = dp(8).toFloat()
+        }
+
+        fun addMenu(
+            title: String,
+            icon: Int,
+            color: Int,
+            action: () -> Unit
+        ) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(14), 0)
+                isClickable = true
+                isFocusable = true
+            }
+
+            val image = ImageView(this).apply {
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(color)
+                layoutParams = LinearLayout.LayoutParams(
+                    dp(22),
+                    dp(22)
+                ).apply {
+                    marginEnd = dp(12)
                 }
             }
+
+            val text = TextView(this).apply {
+                this.text = title
+                textSize = 14f
+                setTextColor(color)
+            }
+
+            row.addView(image)
+            row.addView(text)
+
+            content.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(48)
+                )
+            )
+
+            row.setOnClickListener {
+                popup.dismiss()
+                action()
+            }
+        }
+
+        addMenu(
+            "진행 상태",
+            android.R.drawable.ic_media_play,
+            Color.DKGRAY
+        ) {
+            showStatusDialog()
+        }
+
+        content.addView(
+            View(this).apply {
+                setBackgroundColor(Color.rgb(231, 231, 231))
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1)
+            )
+        )
+
+        addMenu(
+            "삭제",
+            android.R.drawable.ic_menu_delete,
+            red
+        ) {
+            showDeleteDialog()
+        }
+
+        popup.showAsDropDown(
+            binding.btnMenu,
+            -dp(132),
+            -dp(4)
+        )
+    }
+    private fun showStatusDialog() {
+        val activity = viewModel.state.value.workspace.activities
+            .firstOrNull { it.id == activityId }
+            ?: return
+
+        val dialog = Dialog(this)
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(22))
+            background = rounded(Color.WHITE, 24)
+        }
+
+        val handle = View(this).apply {
+            background = rounded(
+                Color.rgb(180, 180, 180),
+                4
+            )
+        }
+
+        content.addView(
+            handle,
+            LinearLayout.LayoutParams(
+                dp(40),
+                dp(4)
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(24)
+            }
+        )
+
+        val title = TextView(this).apply {
+            text = "진행 상태 변경"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.BLACK)
+        }
+
+        content.addView(
+            title,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(18)
+            }
+        )
+
+        val group = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+
+        val activeButton = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "진행중"
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(dp(14), 0, dp(14), 0)
+            buttonTintList = ColorStateList.valueOf(blue)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_LTR
+            background = rounded(
+                Color.rgb(248, 248, 248),
+                8,
+                Color.rgb(225, 225, 225)
+            )
+        }
+
+        val completedButton = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "진행 완료"
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(dp(14), 0, dp(14), 0)
+            buttonTintList = ColorStateList.valueOf(blue)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_LTR
+            background = rounded(
+                Color.WHITE,
+                8,
+                Color.rgb(225, 225, 225)
+            )
+        }
+
+        group.addView(
+            activeButton,
+            RadioGroup.LayoutParams(
+                RadioGroup.LayoutParams.MATCH_PARENT,
+                dp(52)
+            ).apply {
+                bottomMargin = dp(8)
+            }
+        )
+
+        group.addView(
+            completedButton,
+            RadioGroup.LayoutParams(
+                RadioGroup.LayoutParams.MATCH_PARENT,
+                dp(52)
+            )
+        )
+
+        group.check(
+            if (activity.status == ActivityStatus.ACTIVE) {
+                activeButton.id
+            } else {
+                completedButton.id
+            }
+        )
+
+        content.addView(group)
+
+        val changeButton = Button(this).apply {
+            text = "변경"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            backgroundTintList = ColorStateList.valueOf(blue)
+        }
+
+        content.addView(
+            changeButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(48)
+            ).apply {
+                topMargin = dp(20)
+            }
+        )
+
+        changeButton.setOnClickListener {
+            val status =
+                if (group.checkedRadioButtonId == activeButton.id) {
+                    ActivityStatus.ACTIVE
+                } else {
+                    ActivityStatus.COMPLETED
+                }
+
+            dialog.dismiss()
+
+            if (status != activity.status) {
+                confirmStatus(status)
+            }
+        }
+
+        showBottomDialog(dialog, content)
+    }
+
+    private fun showBottomDialog(
+        dialog: Dialog,
+        content: View
+    ) {
+        dialog.setContentView(content)
+        dialog.show()
+
+        dialog.window?.apply {
+            setBackgroundDrawable(
+                ColorDrawable(Color.TRANSPARENT)
+            )
+            setGravity(Gravity.BOTTOM)
+            setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply {
+                dimAmount = 0.65f
+            }
+        }
+    }
+
+    private fun showConfirmDialog(
+        title: String,
+        message: String,
+        confirmColor: Int,
+        onConfirm: () -> Unit
+    ) {
+        val dialog = Dialog(this)
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(Color.WHITE, 10)
+        }
+
+        val titleView = TextView(this).apply {
+            text = title
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.BLACK)
+            setPadding(dp(16), dp(24), dp(16), 0)
+        }
+
+        content.addView(titleView)
+
+        val messageView = TextView(this).apply {
+            text = message
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(
+                dp(20),
+                dp(14),
+                dp(20),
+                dp(22)
+            )
+        }
+
+        content.addView(messageView)
+
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        val cancel = TextView(this).apply {
+            text = "취소"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(Color.DKGRAY)
+            setBackgroundColor(Color.rgb(245, 245, 245))
+            isClickable = true
+        }
+
+        val confirm = TextView(this).apply {
+            text = "확인"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(confirmColor)
+            isClickable = true
+        }
+
+        buttons.addView(
+            cancel,
+            LinearLayout.LayoutParams(
+                0,
+                dp(48),
+                1f
+            )
+        )
+
+        buttons.addView(
+            confirm,
+            LinearLayout.LayoutParams(
+                0,
+                dp(48),
+                1f
+            )
+        )
+
+        content.addView(buttons)
+
+        cancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        confirm.setOnClickListener {
+            dialog.dismiss()
+            onConfirm()
+        }
+
+        dialog.setContentView(content)
+        dialog.show()
+
+        dialog.window?.apply {
+            setBackgroundDrawable(
+                ColorDrawable(Color.TRANSPARENT)
+            )
+            setGravity(Gravity.CENTER)
+            setLayout(
+                resources.displayMetrics.widthPixels - dp(64),
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply {
+                dimAmount = 0.65f
+            }
+        }
+    }
+
+    private fun confirmStatus(status: ActivityStatus) {
+        val title =
+            if (status == ActivityStatus.COMPLETED) {
+                "완료 상태로 변경하시겠습니까?"
+            } else {
+                "진행 중 상태로 변경하시겠습니까?"
+            }
+
+        val message =
+            if (status == ActivityStatus.COMPLETED) {
+                "모든 일정도 완료 상태로 변경되며\n완료 화면으로 활동이 이동합니다."
+            } else {
+                "활동이 다시 진행 중 상태로 변경됩니다."
+            }
+
+        showConfirmDialog(
+            title,
+            message,
+            blue
+        ) {
+
+            viewModel.setActivityStatus(activityId, status)
+        }
+    }
+
+    private fun showDeleteDialog() {
+        showConfirmDialog(
+            "정말 삭제하시겠습니까?",
+            "이 활동에 포함된\n모든 일정과 자료가 함께 삭제되며\n삭제한 데이터는 되돌릴 수 없습니다.",
+            red
+        ) {
+            deleting = true
+            viewModel.deleteActivity(activityId)
+        }
+    }
+
+    private fun showSourceDialog() {
+        val dialog = Dialog(this)
+        val sourceBinding =
+            DialogSourceAddBinding.inflate(layoutInflater)
+
+        fun openImport(method: String) {
+            dialog.dismiss()
+
+            val intent = Intent(
+                this,
+                ImportActivity::class.java
+            )
+            intent.putExtra("activityId", activityId)
+            intent.putExtra("importMethod", method)
+            startActivity(intent)
+        }
+
+        sourceBinding.btnCamera.setOnClickListener {
+            openImport("사진 촬영")
+        }
+
+        sourceBinding.btnAlbum.setOnClickListener {
+            openImport("앨범 선택")
+        }
+
+        sourceBinding.btnText.setOnClickListener {
+            openImport("텍스트 입력")
+        }
+
+        sourceBinding.btnFile.setOnClickListener {
+            openImport("파일첨부")
+        }
+
+        showBottomDialog(dialog, sourceBinding.root)
+    }
+
+    private fun showCategoryDialog() {
+        val activity = viewModel.state.value.workspace.activities
+            .firstOrNull { it.id == activityId }
+            ?: return
+
+        val categories = Category.entries
+        val items = categories.map {
+            it.label
+        }.toTypedArray()
+
+        val selected = categories.indexOf(activity.category)
+
+        AlertDialog.Builder(this)
+            .setTitle("카테고리 변경")
+            .setSingleChoiceItems(
+                items,
+                selected
+            ) { dialog, which ->
+                val category = categories[which]
+
+                if (category != activity.category) {
+                    viewModel.saveActivity(
+                        activity.copy(category = category)
+                    )
+                }
+
+                dialog.dismiss()
+            }
+            .setNegativeButton("취소", null)
             .show()
-    }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
-    private fun label(text: String) = TextView(this).apply {
-        this.text = text
-        setTextColor(Color.parseColor("#222222"))
-        textSize = 14f
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(dp(20), dp(16), dp(20), dp(4))
-    }
-
-    private fun body(text: String) = TextView(this).apply {
-        this.text = text
-        setTextColor(Color.parseColor("#555555"))
-        textSize = 14f
-        setLineSpacing(dp(3).toFloat(), 1f)
-        setPadding(dp(20), 0, dp(20), dp(4))
-    }
-
-    private fun note(text: String) = TextView(this).apply {
-        this.text = text
-        gravity = android.view.Gravity.CENTER
-        setTextColor(Color.parseColor("#9CA3AF"))
-        textSize = 14f
-        setLineSpacing(dp(4).toFloat(), 1f)
-        setPadding(dp(20), dp(40), dp(20), dp(40))
-    }
-
-    private fun outlineButton(text: String, onClick: () -> Unit) = TextView(this).apply {
-        this.text = text
-        gravity = android.view.Gravity.CENTER
-        setTextColor(Color.rgb(120, 179, 220))
-        textSize = 14f
-        background = GradientDrawable().apply {
-            cornerRadius = dp(12).toFloat()
-            setStroke(dp(1), Color.rgb(120, 179, 220))
-            setColor(Color.WHITE)
-        }
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply {
-            setMargins(dp(20), dp(16), dp(20), 0)
-        }
-        setOnClickListener { onClick() }
     }
 }
