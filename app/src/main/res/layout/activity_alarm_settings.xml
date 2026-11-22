@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:paddingBottom="24dp">
 
-        <!-- 상단 헤더 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -54,7 +53,6 @@
             android:layout_height="1dp"
             android:background="#E5E8EB" />
 
-        <!-- 알림 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,7 +73,6 @@
                 android:textColor="#222222"
                 android:thumbTint="#FFFFFF"
                 android:trackTint="#B5DAEF" />
-
         </LinearLayout>
 
         <LinearLayout
@@ -179,7 +176,6 @@
 
         </LinearLayout>
 
-        <!-- 저장 -->
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
@@ -194,7 +190,5 @@
             android:textAllCaps="false"
             android:background="@drawable/bg_add"
             android:backgroundTint="@null" />
-
     </LinearLayout>
-
 </ScrollView>

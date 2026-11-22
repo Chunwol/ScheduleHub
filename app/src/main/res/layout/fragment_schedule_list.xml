@@ -13,7 +13,6 @@
             android:background="#FFFFFF"
             android:paddingTop="0dp">
 
-<!-- 검색창 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
@@ -43,10 +42,8 @@
                     android:singleLine="true"
                     android:inputType="text"
                     android:textSize="13sp" />
-
             </LinearLayout>
 
-            <!-- 상태 필터 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="38dp"
@@ -112,7 +109,6 @@
                 android:layout_height="1dp"
                 android:background="#E8ECEF" />
 
-            <!-- 카테고리(공모전, 학교생활 가로 카테고리 부분) -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
@@ -129,7 +125,6 @@
                     android:paddingEnd="12dp" />
 
             </HorizontalScrollView>
-
         </LinearLayout>
 
         <Spinner
@@ -138,8 +133,7 @@
             android:layout_height="1dp"
             android:visibility="gone" />
 
-        <!-- 일정 목록 -->
-        <androidx.recyclerview.widget.RecyclerView
+         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerSchedule"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -151,7 +145,6 @@
             android:clipToPadding="false"
             tools:listitem="@layout/item_schedule" />
 
-        <!-- 일정, 검색 결과가 없을 때 -->
         <LinearLayout
             android:id="@+id/emptyLayout"
             android:layout_width="match_parent"
@@ -192,8 +185,8 @@
                 android:textColor="#9CA3AF"
                 android:textSize="12sp"
                 android:visibility="gone" />
-
         </LinearLayout>
+
         <Button
             android:id="@+id/btnAdd"
             android:layout_width="match_parent"
