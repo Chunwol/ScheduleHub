@@ -1,7 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
-
-    <color name="gray">#8E8E93</color>
-    <color name="main">#73ACD8</color>
-    <color name="background">#FAFEFF</color>
+  <color name="gray">#8E8E93</color>
+  <color name="main">#73ACD8</color>
+  <color name="background">#FAFEFF</color>
+  <color name="coming_bg">#FCD3D3</color>
+  <color name="coming_text">#FF383C</color>
+  <color name="progress_bg">#E0FFDF</color>
+  <color name="progress_text">#34C759</color>
+  <color name="ended_bg">#D9D9D9</color>
+  <color name="ended_text">#565658</color>
+  <color name="completed_bg">#C2E2FF</color>
+  <color name="completed_text">#0088FF</color>
+  <color name="activity_day_bg">#FBEAA4</color>
+  <color name="activity_day_text">#907401</color>
+  <color name="ac_sh_after">#B8B8B9</color>
 </resources>

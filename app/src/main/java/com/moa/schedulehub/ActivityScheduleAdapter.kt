@@ -1,125 +1,107 @@
 package com.moa.schedulehub
 
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.moa.schedulehub.core.model.ScheduleEvent
-import com.moa.schedulehub.databinding.ItemActivityScheduleBinding
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import com.moa.schedulehub.core.model.dday
+import com.moa.schedulehub.core.model.phase
+import com.moa.schedulehub.databinding.ActivityScheduleOneBinding
 
-class ActivityScheduleAdapter(
-    private val onClick: (ScheduleEvent) -> Unit
-) : RecyclerView.Adapter<ActivityScheduleAdapter.ViewHolder>() {
-    private var list = listOf<ScheduleEvent>()
-    inner class ViewHolder(
-        val binding: ItemActivityScheduleBinding
-    ) : RecyclerView.ViewHolder(binding.root)
+class ActivityScheduleViewHolder(
+    private val binding: ActivityScheduleOneBinding,
+    private val onItemClick: (ScheduleEvent) -> Unit
+) : RecyclerView.ViewHolder(binding.root) {
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
-        val binding = ItemActivityScheduleBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return ViewHolder(binding)
-    }
-
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
-        val item = list[position]
-        val binding = holder.binding
-
-        binding.textTitle.text = item.title
-        binding.textDate.text = item.rangeText()
-
-        val color = Color.parseColor("#78B3DC")
-
-        val dot = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(
-                if (item.completedAt != null) color
-                else Color.WHITE
-            )
-            setStroke(2, color)
-        }
-        binding.viewDot.background = dot
-        binding.viewLine.visibility =
-            if (position == list.lastIndex) {
-                View.INVISIBLE
-            } else {
-                View.VISIBLE
+    fun bind(item: ScheduleEvent, position: Int, count: Int) {
+        with(binding) {
+            ScheduleOneTitle.text = item.title
+            ScheduleOneDate.text = item.rangeText()
+            ScheduleOneBox.setOnClickListener {
+                onItemClick(item)
             }
 
-        val start = item.startAt
-
-        if (start != null) {
-            val days = ChronoUnit.DAYS.between(
-                LocalDate.now(),
-                start.toLocalDate()
-            )
-
-            val dDay = when {
-                days > 0 -> "D-$days"
-                days == 0L -> "D-DAY"
-                else -> "D+${-days}"
+            val days = item.dday()?.days
+            if (item.phase().isFinished) {
+                ScheduleOneDday.visibility = View.INVISIBLE
+                ActivityDetailScheduleBefore.setImageResource(R.drawable.ac_schedule_after)
+                ScheduleOneTitle.setTextColor(root.context.getColor(R.color.ac_sh_after))
+                ScheduleOneDate.setTextColor(root.context.getColor(R.color.ac_sh_after))
+                ScheduleOneTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            }
+            else {
+                ScheduleOneDday.visibility = if (days == null || days < 0) View.INVISIBLE else View.VISIBLE
+                ActivityDetailScheduleBefore.setImageResource(R.drawable.ac_schedule_before)
+                ScheduleOneTitle.setTextColor(Color.BLACK)
+                ScheduleOneDate.setTextColor(Color.BLACK)
+                ScheduleOneTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ac_sc_one_arrow, 0)
             }
 
-            binding.textDday.text = dDay
-            binding.textDday.visibility = View.VISIBLE
-
-            val backgroundColor: String
-            val textColor: String
-
+            ScheduleOneDday.text = when {
+                days == 0L -> "D-day"
+                days != null && days > 0 -> "D-$days"
+                else -> ""
+            }
             when {
-                days in 0L..5L -> {
-                    backgroundColor = "#FCE8E8"
-                    textColor = "#D35B5B"
+                days == 0L -> {
+                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_day)
+                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.completed_text))
                 }
-                days > 5 -> {
-                    backgroundColor = "#FFF6DB"
-                    textColor = "#B59635"
+                days != null && days in 1L..3L -> {
+                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_soon)
+                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.coming_text))
                 }
                 else -> {
-                    backgroundColor = "#EEEEEE"
-                    textColor = "#888888"
+                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_long)
+                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.activity_day_text))
                 }
             }
 
-            binding.textDday.background =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius =
-                        12f * binding.root.resources.displayMetrics.density
-                    setColor(Color.parseColor(backgroundColor))
-                }
+            ActivityLine.visibility =
+                if (position == 0)
+                    View.INVISIBLE
+                else
+                    View.VISIBLE
 
-            binding.textDday.setTextColor(
-                Color.parseColor(textColor)
-            )
+            ActivityLineTop.visibility =
+                if (position == 0)
+                    View.INVISIBLE
+                else
+                    View.VISIBLE
 
-        } else {
-
-            binding.textDday.text = ""
-            binding.textDday.visibility = View.GONE
-        }
-
-        binding.root.setOnClickListener {
-            onClick(item)
+            ActivityLineBottom.visibility =
+                if (position == count - 1)
+                    View.INVISIBLE
+                else
+                    View.VISIBLE
         }
     }
+}
 
-    override fun getItemCount(): Int = list.size
-    fun update(items: List<ScheduleEvent>) {
-        list = items
+class ActivityScheduleAdapter(
+    private val onItemClick: (ScheduleEvent) -> Unit
+) : RecyclerView.Adapter<ActivityScheduleViewHolder>() {
+
+    private var items: MutableList<ScheduleEvent> = mutableListOf()
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ActivityScheduleViewHolder {
+        val binding = ActivityScheduleOneBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false)
+        val viewholder = ActivityScheduleViewHolder(binding, onItemClick)
+
+        return viewholder
+    }
+
+    override fun onBindViewHolder(holder: ActivityScheduleViewHolder, position: Int) {
+        holder.bind(items[position], position, items.size)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    fun update(newItems: List<ScheduleEvent>) {
+        items = newItems.toMutableList()
         notifyDataSetChanged()
     }
 }
