@@ -40,6 +40,7 @@ class ActivityDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityActivityDetailBinding
     private lateinit var adapter: ActivityScheduleAdapter
+    private lateinit var sourceAdapter: ActivityDataAdapter
 
     private val viewModel by lazy {
         ViewModelProvider(
@@ -101,17 +102,33 @@ class ActivityDetailActivity : AppCompatActivity() {
             showCategoryDialog()
         }
 
-        binding.btnSchedule.setOnClickListener {
-            showTab(0)
+        listOf("일정", "상세 정보", "자료").forEach { title ->
+            binding.activityDetailTabLayout.addTab(binding.activityDetailTabLayout.newTab().setText(title))
         }
-
-        binding.btnInfo.setOnClickListener {
-            showTab(1)
+        binding.activityDetailTabLayout.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) = showTab(tab.position)
+            override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
+            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
+        })
+        sourceAdapter = ActivityDataAdapter { source ->
+            val uri = source.attachmentUri
+            if (uri != null) {
+                com.moa.schedulehub.feature.schedule.workspace.DocumentOpener.openIntent(this, uri, source.attachmentMime)
+                    .onSuccess { intent ->
+                        runCatching { startActivity(intent) }.onFailure {
+                            Toast.makeText(this, "파일을 열 수 있는 앱이 없습니다.", Toast.LENGTH_SHORT).show()
+                        }
+                    }.onFailure { Toast.makeText(this, "자료 파일을 열 수 없습니다.", Toast.LENGTH_SHORT).show() }
+            } else {
+                startActivity(Intent(this, SourceViewActivity::class.java).putExtra("sourceId", source.id))
+            }
         }
-
-        binding.btnSource.setOnClickListener {
-            showTab(2)
-        }
+        binding.recyclerSource.layoutManager = LinearLayoutManager(this)
+        binding.recyclerSource.adapter = sourceAdapter
+        binding.activityEmptyData.acEmptyIcon.setImageResource(R.drawable.ac_no_file)
+        binding.activityEmptyData.acEmptyTitle.text = "등록된 자료가 없습니다."
+        binding.activityEmptyData.acEmptyDescription.text = "사진, 텍스트 또는 파일로 자료를 추가해보세요!"
+        binding.btnEditInfo.setOnClickListener { showInfoEditor() }
 
         // 현재 활동 안에 세부 일정 추가
         binding.btnAddSchedule.setOnClickListener {
@@ -180,6 +197,17 @@ class ActivityDetailActivity : AppCompatActivity() {
         binding.textSourceCount.text =
             "등록된 자료 ${detail.sources.size}개"
 
+        binding.textInfoName.text = activity.title
+        binding.textInfoCategory.text = activity.category.label
+        binding.emptySchedule.root.visibility = if (detail.events.isEmpty()) View.VISIBLE else View.GONE
+        binding.recyclerSchedule.visibility = if (detail.events.isEmpty()) View.GONE else View.VISIBLE
+        binding.activityEmptyData.root.visibility = if (detail.sources.isEmpty()) View.VISIBLE else View.GONE
+        binding.recyclerSource.visibility = if (detail.sources.isEmpty()) View.GONE else View.VISIBLE
+        binding.ActivityDetailPlaceTitle.visibility = if (activity.place.isNullOrBlank()) View.GONE else View.VISIBLE
+        binding.textPlace.visibility = binding.ActivityDetailPlaceTitle.visibility
+        binding.ActivityDetailMemoTitle.visibility = if (activity.memo.isBlank()) View.GONE else View.VISIBLE
+        binding.textMemo.visibility = binding.ActivityDetailMemoTitle.visibility
+        sourceAdapter.submitList(detail.sources)
         adapter.update(detail.events)
     }
 
@@ -196,17 +224,52 @@ class ActivityDetailActivity : AppCompatActivity() {
         binding.layoutSource.visibility =
             if (tab == 2) View.VISIBLE else View.GONE
 
-        binding.btnSchedule.setTextColor(
-            if (tab == 0) blue else gray
-        )
+    }
 
-        binding.btnInfo.setTextColor(
-            if (tab == 1) blue else gray
-        )
-
-        binding.btnSource.setTextColor(
-            if (tab == 2) blue else gray
-        )
+    private fun showInfoEditor() {
+        val activity = viewModel.state.value.workspace.activities.firstOrNull { it.id == activityId } ?: return
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        fun field(label: String, value: String): android.widget.EditText {
+            fields.addView(TextView(this).apply { text = label })
+            return android.widget.EditText(this).apply { setText(value); fields.addView(this) }
+        }
+        val title = field("활동 이름", activity.title)
+        val category = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@ActivityDetailActivity, android.R.layout.simple_spinner_dropdown_item, Category.entries.map { it.label })
+            setSelection(Category.entries.indexOf(activity.category))
+        }
+        fields.addView(TextView(this).apply { text = "카테고리" })
+        fields.addView(category)
+        val place = field("장소", activity.place.orEmpty())
+        val memo = field("메모", activity.memo)
+        val dialog = AlertDialog.Builder(this).setTitle("활동 정보 수정")
+            .setView(android.widget.ScrollView(this).apply { addView(fields) })
+            .setNegativeButton("취소", null).setPositiveButton("저장", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = title.text.toString().trim()
+                if (name.isBlank()) { title.error = "활동 이름을 입력해 주세요"; return@setOnClickListener }
+                val selected = Category.entries[category.selectedItemPosition]
+                val updated = activity.copy(title = name, category = selected,
+                    place = place.text.toString().trim().ifBlank { null }, memo = memo.text.toString().trim())
+                val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                saveButton.isEnabled = false
+                lifecycleScope.launch {
+                    viewModel.saveActivity(updated).join()
+                    val error = viewModel.state.value.error
+                    if (error == null) {
+                        dialog.dismiss()
+                    } else {
+                        saveButton.isEnabled = true
+                        Toast.makeText(this@ActivityDetailActivity, error, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun dp(value: Int): Int {
@@ -664,19 +727,19 @@ class ActivityDetailActivity : AppCompatActivity() {
         }
 
         sourceBinding.btnCamera.setOnClickListener {
-            openImport("사진 촬영")
+            openImport("CAMERA")
         }
 
         sourceBinding.btnAlbum.setOnClickListener {
-            openImport("앨범 선택")
+            openImport("ALBUM")
         }
 
         sourceBinding.btnText.setOnClickListener {
-            openImport("텍스트 입력")
+            openImport("TEXT")
         }
 
         sourceBinding.btnFile.setOnClickListener {
-            openImport("파일첨부")
+            openImport("FILE")
         }
 
         showBottomDialog(dialog, sourceBinding.root)

@@ -23,6 +23,7 @@ class SourceViewActivity : AppCompatActivity() {
         binding = ActivitySourceViewBinding.inflate(layoutInflater)
         setContentView(binding.root)
         padForSystemBars()
+        val sourceId = intent.getLongExtra("sourceId", 0L)
         val eventId = intent.getLongExtra(ReminderContract.EXTRA_EVENT_ID, 0L)
 
         binding.btnBack.setOnClickListener { finish() }
@@ -30,11 +31,13 @@ class SourceViewActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
-                    val event = state.workspace.events.firstOrNull { it.id == eventId } ?: return@collect
-                    val image = event.imageUri
+                    val source = state.workspace.sources.firstOrNull { it.id == sourceId }
+                    val event = state.workspace.events.firstOrNull { it.id == eventId }
+                    if (source == null && event == null) return@collect
+                    val image = source?.imageUri ?: event?.imageUri
                     binding.imageSource.visibility = if (image.isNullOrBlank()) View.GONE else View.VISIBLE
                     if (!image.isNullOrBlank()) binding.imageSource.setImageURI(Uri.parse(image))
-                    val text = event.sourceText
+                    val text = source?.text ?: event?.sourceText
                     binding.textSourceLabel.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
                     binding.textSource.text = text.orEmpty()
                 }

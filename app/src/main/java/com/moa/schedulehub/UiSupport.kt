@@ -63,12 +63,12 @@ fun parseTime(text: String): LocalTime? = runCatching { LocalTime.parse(text, TI
 /** 달력 점과 카드 막대 색 (Figma 분류 색) */
 fun Category.pastel(): Int = Color.parseColor(
     when (this) {
-        Category.CONTEST -> "#FFE08A"
-        Category.COMPETITION -> "#FFC4A0"
-        Category.EMPLOYMENT -> "#8FE3C8"
-        Category.SCHOOL -> "#9CBFDD"
-        Category.CLUB -> "#BDB0F0"
-        Category.ETC -> "#D5D5D5"
+        Category.CONTEST -> "#FBEAA4"
+        Category.COMPETITION -> "#FBC5A4"
+        Category.EMPLOYMENT -> "#95E7CC"
+        Category.SCHOOL -> "#99BFDB"
+        Category.CLUB -> "#B7A4FB"
+        Category.ETC -> "#DCDCDC"
     }
 )
 
