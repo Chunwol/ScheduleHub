@@ -90,15 +90,6 @@ class ScheduleListFragment : Fragment() {
 
         binding.recyclerSchedule.adapter = adapter
 
-        binding.btnAdd.setOnClickListener {
-            startActivity(
-                Intent(
-                    requireContext(),
-                    ImportActivity::class.java
-                )
-            )
-        }
-
         val spinnerAdapter = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_item,
@@ -163,6 +154,17 @@ class ScheduleListFragment : Fragment() {
             lastState?.let(::render)
         }
 
+        binding.btnEnded.setOnClickListener {
+            statusTab =
+                if (statusTab == EventFilter.ENDED) {
+                    null
+                } else {
+                    EventFilter.ENDED
+                }
+
+            lastState?.let(::render)
+        }
+
         binding.btnCompleted.setOnClickListener {
             statusTab =
                 if (statusTab == EventFilter.DONE) {
@@ -172,6 +174,12 @@ class ScheduleListFragment : Fragment() {
                 }
 
             lastState?.let(::render)
+        }
+
+        parentFragmentManager.setFragmentResultListener("scheduleSearch", viewLifecycleOwner) { _, _ ->
+            val show = binding.searchBar.visibility == View.GONE
+            binding.searchBar.visibility = if (show) View.VISIBLE else View.GONE
+            if (!show) binding.editSearch.setText("")
         }
 
         binding.editSearch.setOnEditorActionListener {
@@ -315,6 +323,15 @@ class ScheduleListFragment : Fragment() {
 
         binding.btnOngoing.setTextColor(
             if (binding.btnOngoing.isSelected) {
+                Color.rgb(120, 179, 220)
+            } else {
+                Color.GRAY
+            }
+        )
+        binding.btnEnded.isSelected = statusTab == EventFilter.ENDED
+
+        binding.btnEnded.setTextColor(
+            if (binding.btnEnded.isSelected) {
                 Color.rgb(120, 179, 220)
             } else {
                 Color.GRAY

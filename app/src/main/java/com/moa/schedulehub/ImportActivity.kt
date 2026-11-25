@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 class ImportActivity : AppCompatActivity() {
-    private enum class Method { CAMERA, ALBUM, TEXT, FILE, MANUAL }
+    private enum class Method { CAMERA, ALBUM, TEXT, MANUAL }
 
     private lateinit var binding: ActivityImportBinding
     private val viewModel by viewModels<ImportViewModel>()
@@ -54,12 +54,6 @@ class ImportActivity : AppCompatActivity() {
 
     private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) startImage(uri)
-    }
-    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            pendingAnalyze = true
-            viewModel.attach(uri)
-        }
     }
     private val scanLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pages?.firstOrNull()?.imageUri
@@ -120,7 +114,6 @@ class ImportActivity : AppCompatActivity() {
             binding.cardCamera to Method.CAMERA,
             binding.cardAlbum to Method.ALBUM,
             binding.cardText to Method.TEXT,
-            binding.cardFile to Method.FILE,
             binding.cardManual to Method.MANUAL,
         )
         cards.forEach { (card, value) ->
@@ -176,14 +169,6 @@ class ImportActivity : AppCompatActivity() {
                 showText = true
                 render(viewModel.state.value)
             }
-            Method.FILE -> filePicker.launch(
-                arrayOf(
-                    "application/pdf",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    "text/plain",
-                    "*/*",
-                )
-            )
             Method.MANUAL -> {
                 viewModel.manual()
                 applyDestination()

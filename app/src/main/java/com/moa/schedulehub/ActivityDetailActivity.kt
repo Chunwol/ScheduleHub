@@ -8,6 +8,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -32,7 +35,6 @@ import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.activityDetail
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.ActivityActivityDetailBinding
-import com.moa.schedulehub.databinding.DialogSourceAddBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
 import kotlinx.coroutines.launch
 
@@ -701,40 +703,33 @@ class ActivityDetailActivity : AppCompatActivity() {
         }
     }
 
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) attachMaterial(uri, true)
+    }
+    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) attachMaterial(uri, false)
+    }
+
     private fun showSourceDialog() {
-        val dialog = Dialog(this)
-        val sourceBinding =
-            DialogSourceAddBinding.inflate(layoutInflater)
+        showSheet(
+            "자료 추가",
+            listOf(
+                SheetItem(R.drawable.photo_icon, "사진 선택") {
+                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                SheetItem(R.drawable.file_ic, "파일 선택") { filePicker.launch(MATERIAL_FILE_TYPES) },
+            ),
+        )
+    }
 
-        fun openImport(method: String) {
-            dialog.dismiss()
-
-            val intent = Intent(
-                this,
-                ImportActivity::class.java
-            )
-            intent.putExtra("activityId", activityId)
-            intent.putExtra("importMethod", method)
-            startActivity(intent)
+    private fun attachMaterial(uri: Uri, isImage: Boolean) {
+        lifecycleScope.launch {
+            try {
+                viewModel.addSources(activityId, listOf(buildMaterial(uri, isImage)))
+            } catch (e: Exception) {
+                Toast.makeText(this@ActivityDetailActivity, e.message ?: "자료를 추가하지 못했어요", Toast.LENGTH_SHORT).show()
+            }
         }
-
-        sourceBinding.btnCamera.setOnClickListener {
-            openImport("CAMERA")
-        }
-
-        sourceBinding.btnAlbum.setOnClickListener {
-            openImport("ALBUM")
-        }
-
-        sourceBinding.btnText.setOnClickListener {
-            openImport("TEXT")
-        }
-
-        sourceBinding.btnFile.setOnClickListener {
-            openImport("FILE")
-        }
-
-        showBottomDialog(dialog, sourceBinding.root)
     }
 
     private fun showCategoryDialog() {

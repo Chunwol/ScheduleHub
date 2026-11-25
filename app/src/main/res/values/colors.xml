@@ -3,13 +3,18 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="status_selected">#78B3DC</color>
-    <color name="state_upcoming">#78B3DC</color>
     <color name="status_default">#F4F4F5</color>
     <color name="status_text">#555555</color>
     <color name="card_background">#FFFFFF</color>
     <color name="card_border">#E5E5E5</color>
-    <color name="state_incomplete">#E57373</color>
-    <color name="state_ongoing">#2196F3</color>
-    <color name="state_completed">#4CAF50</color>
+
+    <color name="state_upcoming">#9A7B00</color>
+    <color name="state_upcoming_bg">#F8EDB5</color>
+    <color name="state_ongoing">#1E8E6E</color>
+    <color name="state_ongoing_bg">#D8F4EC</color>
+    <color name="state_ended">#C2574F</color>
+    <color name="state_ended_bg">#FBE3E3</color>
+    <color name="state_completed">#4A6FA5</color>
+    <color name="state_completed_bg">#E3ECF8</color>
 
 </resources>
