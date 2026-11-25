@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.fabAdd.setOnClickListener {
-            showSourceAddSheet(manualAsActivityForm = binding.pager.currentItem == 2)
+            showSourceAddSheet()
         }
 
         binding.btnSearch.setOnClickListener {

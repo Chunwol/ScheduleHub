@@ -87,6 +87,23 @@ class ActivityDetailActivity : AppCompatActivity() {
 
         binding.recyclerSchedule.layoutManager =
             LinearLayoutManager(this)
+        adapter.onLongClick = { event ->
+            showItemMenu(
+                event.title, "이 일정이 삭제되며 되돌릴 수 없습니다.",
+                onEdit = {
+                    startActivity(
+                        Intent(this, ScheduleEditActivity::class.java)
+                            .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
+                    )
+                },
+                onDelete = {
+                    lifecycleScope.launch {
+                        val error = viewModel.runWrite { deleteEvent(event.id) }
+                        Toast.makeText(this@ActivityDetailActivity, error ?: "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
         binding.recyclerSchedule.adapter = adapter
 
         binding.btnBack.setOnClickListener {

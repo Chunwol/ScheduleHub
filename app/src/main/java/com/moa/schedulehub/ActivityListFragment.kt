@@ -71,6 +71,18 @@ class ActivityListFragment : Fragment() {
 
         binding.recyclerActivity.layoutManager =
             LinearLayoutManager(requireContext())
+        adapter.onLongClick = { item ->
+            requireContext().showItemMenu(
+                item.activity.title, "이 활동에 포함된 모든 일정과 자료가 함께 삭제되며 되돌릴 수 없습니다.",
+                onEdit = {
+                    startActivity(
+                        Intent(requireContext(), ActivityAddActivity::class.java)
+                            .putExtra("activityId", item.activity.id)
+                    )
+                },
+                onDelete = { viewModel.deleteActivity(item.activity.id) }
+            )
+        }
         binding.recyclerActivity.adapter = adapter
 
         showCategories()

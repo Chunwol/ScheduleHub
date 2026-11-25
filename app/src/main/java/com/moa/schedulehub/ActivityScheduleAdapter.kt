@@ -12,7 +12,8 @@ import com.moa.schedulehub.databinding.ActivityScheduleOneBinding
 
 class ActivityScheduleViewHolder(
     private val binding: ActivityScheduleOneBinding,
-    private val onItemClick: (ScheduleEvent) -> Unit
+    private val onItemClick: (ScheduleEvent) -> Unit,
+    private val onLongClick: (ScheduleEvent) -> Unit = {}
 ) : RecyclerView.ViewHolder(binding.root) {
 
     fun bind(item: ScheduleEvent, position: Int, count: Int) {
@@ -22,6 +23,7 @@ class ActivityScheduleViewHolder(
             ScheduleOneBox.setOnClickListener {
                 onItemClick(item)
             }
+            ScheduleOneBox.setOnLongClickListener { onLongClick(item); true }
 
             val days = item.dday()?.days
             if (item.phase().isFinished) {
@@ -84,12 +86,13 @@ class ActivityScheduleAdapter(
     private val onItemClick: (ScheduleEvent) -> Unit
 ) : RecyclerView.Adapter<ActivityScheduleViewHolder>() {
 
+    var onLongClick: (ScheduleEvent) -> Unit = {}
     private var items: MutableList<ScheduleEvent> = mutableListOf()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ActivityScheduleViewHolder {
         val binding = ActivityScheduleOneBinding.inflate(
             LayoutInflater.from(parent.context), parent, false)
-        val viewholder = ActivityScheduleViewHolder(binding, onItemClick)
+        val viewholder = ActivityScheduleViewHolder(binding, onItemClick) { onLongClick(it) }
 
         return viewholder
     }

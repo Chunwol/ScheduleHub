@@ -15,6 +15,7 @@ class ScheduleAdapter(
     private val onItemClick: (ScheduleEvent) -> Unit,
 ) : RecyclerView.Adapter<ScheduleAdapter.ItemViewHolder>() {
 
+    var onItemLongClick: (ScheduleEvent) -> Unit = {}
     private var items: List<ScheduleEvent> = emptyList()
     private var now: LocalDateTime = LocalDateTime.now()
 
@@ -60,6 +61,7 @@ class ScheduleAdapter(
                 }
             )
             root.setOnClickListener { onItemClick(item) }
+            root.setOnLongClickListener { onItemLongClick(item); true }
         }
     }
 }

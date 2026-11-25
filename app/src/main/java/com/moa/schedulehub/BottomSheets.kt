@@ -72,23 +72,53 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
     dialog.show()
 }
 
-fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가", manualAsActivityForm: Boolean = false) {
-
-    fun open(method: String) = if (method == "MANUAL" && activityId != 0L) {
-        startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
-    } else startActivity(
+fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가") {
+    fun open(method: String) = startActivity(
         Intent(this, ImportActivity::class.java)
             .putExtra("importMethod", method)
             .apply { if (activityId != 0L) putExtra("activityId", activityId) }
     )
-    showSheet(
-        title,
-        listOf(
-            SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
-            SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
-            SheetItem(R.drawable.self_ic, "직접 입력") {
-                if (manualAsActivityForm) startActivity(Intent(this, ActivityAddActivity::class.java)) else open("MANUAL")
-            },
-        ),
+    val items = mutableListOf(
+        SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
+        SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
+        SheetItem(R.drawable.self_ic, "직접 입력") {
+
+            if (activityId != 0L) {
+                startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
+            } else startActivity(Intent(this, ActivityAddActivity::class.java))
+        },
     )
+
+    if (activityId == 0L) {
+        items += SheetItem(R.drawable.self_ic, "일정만 추가") {
+            startActivity(Intent(this, ScheduleEditActivity::class.java))
+        }
+    }
+    showSheet(title, items)
+}
+
+fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        .setTitle(title)
+        .setItems(arrayOf("수정", "삭제")) { _, which ->
+            if (which == 0) onEdit() else {
+                val confirm = androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("정말 삭제하시겠습니까?")
+                    .setMessage(deleteMessage)
+                    .setNegativeButton("취소", null)
+                    .setPositiveButton("삭제") { _, _ -> onDelete() }
+                    .create()
+                confirm.show()
+                confirm.window?.setBackgroundDrawable(GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 16f * resources.displayMetrics.density
+                })
+            }
+        }
+        .create()
+    dialog.show()
+    dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+        setColor(Color.WHITE)
+        cornerRadius = 16f * resources.displayMetrics.density
+    })
 }

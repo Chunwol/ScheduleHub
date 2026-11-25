@@ -56,6 +56,23 @@ class CalendarFragment : Fragment() {
                     .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
             )
         }
+        adapter.onLongClick = { event ->
+            requireContext().showItemMenu(
+                event.title, "이 일정이 삭제되며 되돌릴 수 없습니다.",
+                onEdit = {
+                    startActivity(
+                        Intent(requireContext(), ScheduleEditActivity::class.java)
+                            .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
+                    )
+                },
+                onDelete = {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val error = viewModel.runWrite { deleteEvent(event.id) }
+                        Toast.makeText(requireContext(), error ?: "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
         binding.yesSchedule.adapter = adapter
         binding.yesSchedule.layoutManager = LinearLayoutManager(requireContext())
 
@@ -169,6 +186,7 @@ class CalendarFragment : Fragment() {
     }
 
     private class EventAdapter(private val onClick: (ScheduleEvent) -> Unit) : RecyclerView.Adapter<EventAdapter.Holder>() {
+        var onLongClick: (ScheduleEvent) -> Unit = {}
         private var items: List<ScheduleEvent> = emptyList()
 
         fun submit(list: List<ScheduleEvent>) {
@@ -194,6 +212,7 @@ class CalendarFragment : Fragment() {
                     setColor(event.category.pastel())
                 }
                 b.root.setOnClickListener { onClick(event) }
+                b.root.setOnLongClickListener { onLongClick(event); true }
             }
         }
     }

@@ -32,6 +32,8 @@ class ScheduleEditActivity : AppCompatActivity() {
     private var activityId = 0L
     private var existing: ScheduleEvent? = null
     private var filled = false
+    private var shownActivityIds: List<Long>? = null
+    private var activities = listOf<com.moa.schedulehub.core.model.ActivityFolder>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,8 +64,13 @@ class ScheduleEditActivity : AppCompatActivity() {
 
         binding.spinnerCategory.adapter = categoryAdapter
 
-        if (activityId != 0L) {
-            binding.spinnerCategory.isEnabled = false
+        binding.spinnerActivity.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                activityId = activities.getOrNull(position - 1)?.id ?: 0L
+                applyActivityLock()
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
 
         binding.editStart.setOnClickListener {
@@ -114,23 +121,10 @@ class ScheduleEditActivity : AppCompatActivity() {
                             existing = event
                             fill(event)
                             activityId = event.activityId ?: activityId
+                            selectActivity()
                         }
                     }
-
-                    if (activityId != 0L) {
-                        binding.spinnerCategory.isEnabled = false
-
-                        val activity = state.workspace.activities
-                            .firstOrNull { it.id == activityId }
-
-                        if (activity != null) {
-                            binding.spinnerCategory.setSelection(
-                                activity.category.ordinal + 1
-                            )
-                        }
-                    } else {
-                        binding.spinnerCategory.isEnabled = true
-                    }
+                    bindActivitySpinner(state.workspace.activities)
                 }
             }
         }
@@ -258,6 +252,32 @@ class ScheduleEditActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun bindActivitySpinner(list: List<com.moa.schedulehub.core.model.ActivityFolder>) {
+        val ids = list.map { it.id }
+        if (ids == shownActivityIds) return
+        shownActivityIds = ids
+        activities = list
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, listOf("활동 없음") + list.map { it.title })
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        binding.spinnerActivity.adapter = adapter
+        selectActivity()
+    }
+
+    private fun selectActivity() {
+        binding.spinnerActivity.setSelection(activities.indexOfFirst { it.id == activityId } + 1)
+        applyActivityLock()
+    }
+
+    private fun applyActivityLock() {
+        val activity = activities.firstOrNull { it.id == activityId }
+        if (activity != null) {
+            binding.spinnerCategory.isEnabled = false
+            binding.spinnerCategory.setSelection(activity.category.ordinal + 1)
+        } else {
+            binding.spinnerCategory.isEnabled = true
+        }
+    }
+
     private fun save() = with(binding) {
         val title = editTitle.text.toString().trim()
         val startDate = parseDate(editStart.text.toString())
@@ -322,11 +342,7 @@ class ScheduleEditActivity : AppCompatActivity() {
 
         val event = base.copy(
             title = title,
-            activityId = if (activityId != 0L) {
-                activityId
-            } else {
-                base.activityId
-            },
+            activityId = activityId.takeIf { it != 0L },
             startAt = startDate.atTime(
                 startTime ?: LocalTime.MIDNIGHT
             ),
