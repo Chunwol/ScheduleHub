@@ -149,7 +149,7 @@ class ActivityDetailActivity : AppCompatActivity() {
         }
 
         binding.btnAddSchedule.setOnClickListener {
-            showSourceAddSheet(activityId, "일정 추가")
+            showAddSheet(activityId)
         }
         binding.btnAddSource.setOnClickListener {
             showSourceDialog()

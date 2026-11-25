@@ -76,6 +76,8 @@ class ImportActivity : AppCompatActivity() {
     }
     private var targetApplied = false
 
+    private val standaloneMode by lazy { intent.getBooleanExtra("standalone", false) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -270,6 +272,12 @@ class ImportActivity : AppCompatActivity() {
             }
         }
 
+        if (!targetApplied && standaloneMode) {
+            targetApplied = true
+            binding.radioStandalone.isChecked = true
+            viewModel.destination(Destination.STANDALONE)
+        }
+
         val review = !state.working && state.stage == 1
         binding.panelLoading.visibility = if (state.working) View.VISIBLE else View.GONE
         binding.panelReview.visibility = if (review) View.VISIBLE else View.GONE
@@ -281,7 +289,7 @@ class ImportActivity : AppCompatActivity() {
 
         when {
             review -> {
-                binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "일정 추가"
+                binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "단일 일정 추가"
 
                 binding.sectionMaterial.visibility = if (state.destination == Destination.STANDALONE) View.GONE else View.VISIBLE
                 binding.btnPrimary.text = if (state.destination == Destination.NEW) "활동 추가" else "일정 등록"
