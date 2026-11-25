@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -113,6 +114,7 @@ class ImportActivity : AppCompatActivity() {
         }
 
         binding.btnPrimary.setOnClickListener { onPrimary() }
+        if (singleMode) applySingleLayout()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect(::render) }
@@ -390,7 +392,17 @@ class ImportActivity : AppCompatActivity() {
         val b = ItemImportEventBinding.inflate(LayoutInflater.from(this), binding.rowsContainer, false)
         val event = row.event
         b.textLabel.text = if (singleMode) "일정" else "일정 ${index + 1}"
-        if (singleMode) b.btnRemove.visibility = View.GONE
+        if (singleMode) {
+
+            b.rowHeader.visibility = View.GONE
+
+            b.labelEventTitle.visibility = View.VISIBLE
+            b.labelStart.visibility = View.VISIBLE
+            b.labelEnd.visibility = View.VISIBLE
+            b.root.background = null
+            b.root.setPadding(0, 0, 0, 0)
+            (b.root.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 0
+        }
         b.btnRemove.text = if (row.selected) "🗑" else "↩ 다시 포함"
         b.root.alpha = if (row.selected) 1f else 0.45f
         b.editEventTitle.setText(event.title)
@@ -446,6 +458,20 @@ class ImportActivity : AppCompatActivity() {
             true
         }
         return b.root
+    }
+
+    private fun applySingleLayout() {
+        val box = binding.layoutReview
+        val density = resources.displayMetrics.density
+        binding.imageSource.layoutParams = binding.imageSource.layoutParams.apply { height = (96 * density).toInt() }
+        binding.dividerEvents.visibility = View.GONE
+        binding.headerEvents.visibility = View.GONE
+
+        val at = box.indexOfChild(binding.labelTitle)
+        box.removeView(binding.rowsContainer)
+        box.removeView(binding.btnAddEvent)
+        box.addView(binding.rowsContainer, at)
+        box.addView(binding.btnAddEvent, at + 1)
     }
 
     private fun rowEvent(index: Int): ScheduleEvent = shownRows!![index].event
