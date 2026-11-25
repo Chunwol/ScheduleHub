@@ -2,12 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="20dp"
     android:layout_marginTop="6dp"
-    android:layout_marginEnd="20dp"
     android:layout_marginBottom="6dp"
     android:background="@drawable/sbox_design"
-    android:minHeight="107dp"
     android:orientation="horizontal"
     android:padding="10dp">
 
@@ -22,6 +19,19 @@
         android:layout_marginHorizontal="18dp"
         android:layout_weight="1"
         android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/textActivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/primary_strong"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/textTitle"

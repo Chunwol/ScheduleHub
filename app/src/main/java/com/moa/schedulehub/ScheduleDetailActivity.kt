@@ -59,13 +59,13 @@ class ScheduleDetailActivity : AppCompatActivity() {
         // 속한 활동이 있으면 제목을 보여 주고, 누르면 그 활동 상세로 간다
         val parentId = event.activityId
         if (parentId != null && !event.activityTitle.isNullOrBlank()) {
-            textActivityLink.text = "활동 · ${event.activityTitle}  ›"
-            textActivityLink.visibility = android.view.View.VISIBLE
-            textActivityLink.setOnClickListener {
+            textActivityLink.text = event.activityTitle
+            cardActivityLink.visibility = android.view.View.VISIBLE
+            cardActivityLink.setOnClickListener {
                 startActivity(Intent(this@ScheduleDetailActivity, ActivityDetailActivity::class.java).putExtra("activityId", parentId))
             }
         } else {
-            textActivityLink.visibility = android.view.View.GONE
+            cardActivityLink.visibility = android.view.View.GONE
         }
         textDate.text = event.dateText()
         textCategory.text = event.category.label
