@@ -57,7 +57,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         val categoryAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
-            listOf("전체") + Category.entries.map { it.label }
+            Category.entries.map { it.label }
         )
 
         categoryAdapter.setDropDownViewResource(
@@ -162,7 +162,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         editMemo.setText(event.memo.orEmpty())
 
         spinnerCategory.setSelection(
-            event.category.ordinal + 1
+            event.category.ordinal
         )
     }
 
@@ -274,7 +274,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         val activity = activities.firstOrNull { it.id == activityId }
         if (activity != null) {
             binding.spinnerCategory.isEnabled = false
-            binding.spinnerCategory.setSelection(activity.category.ordinal + 1)
+            binding.spinnerCategory.setSelection(activity.category.ordinal)
         } else {
             binding.spinnerCategory.isEnabled = true
         }
@@ -298,7 +298,7 @@ class ScheduleEditActivity : AppCompatActivity() {
             activity?.category
         } else {
             Category.entries.getOrNull(
-                spinnerCategory.selectedItemPosition - 1
+                spinnerCategory.selectedItemPosition
             )
         }
 
