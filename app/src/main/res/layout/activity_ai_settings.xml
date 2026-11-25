@@ -45,9 +45,69 @@
                 android:id="@+id/radioCloud"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="클라우드 (OpenRouter) — 인식한 글이 서버로 전송돼요"
+                android:text="클라우드 (OpenRouter) — 글과 축소한 사진이 전송될 수 있어요"
                 android:textSize="14sp" />
         </RadioGroup>
+
+        <TextView
+            android:id="@+id/modelStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#EAF3F8"
+            android:padding="14dp"
+            android:text="로컬 모델 상태를 확인하고 있어요."
+            android:textColor="#243746"
+            android:textSize="14sp" />
+
+        <ProgressBar
+            android:id="@+id/modelProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnModelSource"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="모델 출처와 약관 보기"
+            android:textColor="#1769AA"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/localPrivacyNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="파일은 기기 안에서 검증되고 저장됩니다"
+            android:textColor="#66727A"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnImportModel"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#78B3DC"
+            android:text="Gemma 모델 파일 가져오기"
+            android:textColor="#FFFFFF" />
+
+        <Button
+            android:id="@+id/btnCancelModelImport"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="가져오기 취소"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnDeleteModel"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="가져온 모델 삭제"
+            android:visibility="gone" />
 
         <TextView
             style="@style/MoaLabel"
@@ -73,7 +133,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="클라우드를 골라도 키가 비어 있으면 로컬로 인식해요. 사진 원본은 보내지 않고 인식한 글만 보내요."
+            android:text="클라우드에서는 인식한 글과 축소한 사진이 OpenRouter로 전송될 수 있어요."
             android:textColor="#888888"
             android:textSize="12sp" />
 
