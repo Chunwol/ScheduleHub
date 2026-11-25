@@ -120,6 +120,13 @@ class ImportActivity : AppCompatActivity() {
         }
 
         binding.btnPrimary.setOnClickListener { onPrimary() }
+        // AI 안내 문구는 한 줄로 접어 두고, 누르면 전체를 펼친다
+        binding.textNotice.maxLines = 1
+        binding.textNotice.ellipsize = android.text.TextUtils.TruncateAt.END
+        binding.textNotice.setOnClickListener {
+            val open = binding.textNotice.maxLines == 1
+            binding.textNotice.maxLines = if (open) Int.MAX_VALUE else 1
+        }
         if (singleMode) applySingleLayout()
 
         lifecycleScope.launch {

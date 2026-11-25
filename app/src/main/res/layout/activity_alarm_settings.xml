@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F9FCFD"
@@ -188,7 +189,7 @@
             android:textStyle="bold"
             android:textColor="#FFFFFF"
             android:textAllCaps="false"
-            android:background="@drawable/bg_add"
-            android:backgroundTint="@null" />
+            app:backgroundTint="@color/primary_strong"
+            app:cornerRadius="15dp" />
     </LinearLayout>
 </ScrollView>
