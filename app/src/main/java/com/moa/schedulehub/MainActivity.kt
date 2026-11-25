@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
 
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
 
             v.setPadding(
@@ -48,12 +48,20 @@ class MainActivity : AppCompatActivity() {
                 0
             )
 
+            val topPadding = (12 * resources.displayMetrics.density).toInt()
             binding.bottomNav.setPadding(
                 0,
-                (12 * resources.displayMetrics.density).toInt(),
+                topPadding,
                 0,
                 bars.bottom
             )
+            val navigationHeight =
+                (64 * resources.displayMetrics.density).toInt() + topPadding + bars.bottom
+            if (binding.bottomNav.layoutParams.height != navigationHeight) {
+                binding.bottomNav.layoutParams = binding.bottomNav.layoutParams.apply {
+                    height = navigationHeight
+                }
+            }
             insets
         }
         requestNotificationPermission()

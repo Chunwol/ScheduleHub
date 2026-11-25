@@ -13,6 +13,7 @@ import java.time.LocalDateTime
 
 class ScheduleAdapter(
     private val onItemClick: (ScheduleEvent) -> Unit,
+    private val onItemLongClick: (ScheduleEvent) -> Boolean,
 ) : RecyclerView.Adapter<ScheduleAdapter.ItemViewHolder>() {
 
     private var items: List<ScheduleEvent> = emptyList()
@@ -67,6 +68,7 @@ class ScheduleAdapter(
                 }
             )
             root.setOnClickListener { onItemClick(item) }
+            root.setOnLongClickListener { onItemLongClick(item) }
         }
     }
 }

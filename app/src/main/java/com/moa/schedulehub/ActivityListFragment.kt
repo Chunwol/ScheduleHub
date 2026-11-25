@@ -13,7 +13,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -60,14 +62,13 @@ class ActivityListFragment : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        adapter = ActivityAdapter { item ->
-            val intent = Intent(
-                requireContext(),
-                ActivityDetailActivity::class.java
-            )
-            intent.putExtra("activityId", item.activity.id)
-            startActivity(intent)
-        }
+        adapter = ActivityAdapter(
+            onClick = { item -> openActivity(item.activity.id) },
+            onLongClick = { item ->
+                showActivityActions(item.activity.id, item.activity.title)
+                true
+            },
+        )
 
         binding.recyclerActivity.layoutManager =
             LinearLayoutManager(requireContext())
@@ -127,6 +128,40 @@ class ActivityListFragment : Fragment() {
         }
 
         showList()
+    }
+
+    private fun openActivity(activityId: Long, editOnOpen: Boolean = false) {
+        val intent = Intent(requireContext(), ActivityDetailActivity::class.java)
+            .putExtra("activityId", activityId)
+        if (editOnOpen) intent.putExtra("editOnOpen", true)
+        startActivity(intent)
+    }
+
+    private fun showActivityActions(activityId: Long, title: String) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setItems(arrayOf("수정", "삭제")) { _, action ->
+                if (action == 0) {
+                    openActivity(activityId, editOnOpen = true)
+                } else {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("활동 삭제")
+                        .setMessage("'$title' 활동과 일정·자료를 함께 삭제할까요?")
+                        .setNegativeButton("취소", null)
+                        .setPositiveButton("삭제") { _, _ ->
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                val error = viewModel.runWrite { deleteActivity(activityId) }
+                                Toast.makeText(
+                                    requireContext(),
+                                    error ?: "활동을 삭제했어요.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                        .show()
+                }
+            }
+            .show()
     }
 
     private fun showList() {

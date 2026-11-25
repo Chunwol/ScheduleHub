@@ -1,6 +1,7 @@
 package com.moa.schedulehub
 
 import android.net.Uri
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,6 +10,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.BackEventCompat
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -76,6 +78,7 @@ class ImportActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityImportBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.btnPrimary.backgroundTintList = ColorStateList.valueOf(getColor(R.color.import_action))
         savedInstanceState?.let(viewModel::restore)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
@@ -86,7 +89,29 @@ class ImportActivity : AppCompatActivity() {
 
         binding.btnBack.setOnClickListener { goBack() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = goBack()
+            private var gestureStarted = false
+            private var gestureProgress = 0f
+
+            override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                gestureStarted = true
+                gestureProgress = backEvent.progress
+            }
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                gestureProgress = backEvent.progress
+            }
+
+            override fun handleOnBackCancelled() {
+                gestureStarted = false
+                gestureProgress = 0f
+            }
+
+            override fun handleOnBackPressed() {
+                val shouldGoBack = !gestureStarted || gestureProgress >= BACK_GESTURE_THRESHOLD
+                gestureStarted = false
+                gestureProgress = 0f
+                if (shouldGoBack) goBack()
+            }
         })
 
         setupMethodCards()
@@ -453,4 +478,8 @@ class ImportActivity : AppCompatActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    private companion object {
+        const val BACK_GESTURE_THRESHOLD = 0.5f
+    }
 }

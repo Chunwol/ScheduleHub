@@ -162,6 +162,10 @@ class ActivityDetailActivity : AppCompatActivity() {
 
                     if (detail != null) {
                         showDetail(detail)
+                        if (intent.getBooleanExtra("editOnOpen", false)) {
+                            intent.removeExtra("editOnOpen")
+                            showInfoEditor()
+                        }
                     }
                 }
             }
