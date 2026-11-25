@@ -81,6 +81,8 @@ class ImportActivity : AppCompatActivity() {
         intent.getLongExtra("activityId", 0L)
     }
     private var targetApplied = false
+    // 단일 일정(활동 없이, 또는 활동 안에 하나)을 넣는 모드에서는 일정 카드를 하나만 둔다
+    private val singleMode get() = standaloneMode || targetActivityId != 0L
     // 단일 일정 추가로 들어왔으면 활동 없이 일정만 저장한다
     private val standaloneMode by lazy { intent.getBooleanExtra("standalone", false) }
 
@@ -370,11 +372,18 @@ class ImportActivity : AppCompatActivity() {
         building = false
 
         // 일정 카드: 사용자가 입력 중일 때는 다시 그리지 않는다
+        val single = singleMode
+        binding.labelEvents.text = if (single) "일정" else "세부 일정"
+        binding.hintEvents.visibility = if (single) View.GONE else View.VISIBLE
+        // 사진에서 여러 개가 인식돼도 첫 일정만 남긴다
+        if (single) state.rows.forEachIndexed { index, row -> if (index > 0 && row.selected) viewModel.select(index) }
+        binding.btnAddEvent.visibility = if (single && state.rows.isNotEmpty()) View.GONE else View.VISIBLE
         if (state.rows != shownRows) {
             shownRows = state.rows
             building = true
             binding.rowsContainer.removeAllViews()
-            state.rows.forEachIndexed { index, row -> binding.rowsContainer.addView(rowView(index, row)) }
+            val shown = if (single) state.rows.take(1) else state.rows
+            shown.forEachIndexed { index, row -> binding.rowsContainer.addView(rowView(index, row)) }
             building = false
         }
     }
@@ -382,7 +391,8 @@ class ImportActivity : AppCompatActivity() {
     private fun rowView(index: Int, row: ImportRow): View {
         val b = ItemImportEventBinding.inflate(LayoutInflater.from(this), binding.rowsContainer, false)
         val event = row.event
-        b.textLabel.text = "일정 ${index + 1}"
+        b.textLabel.text = if (singleMode) "일정" else "일정 ${index + 1}"
+        if (singleMode) b.btnRemove.visibility = View.GONE
         b.btnRemove.text = if (row.selected) "🗑" else "↩ 다시 포함"
         b.root.alpha = if (row.selected) 1f else 0.45f
         b.editEventTitle.setText(event.title)
