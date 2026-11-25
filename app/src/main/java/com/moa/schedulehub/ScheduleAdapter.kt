@@ -44,7 +44,7 @@ class ScheduleAdapter(
             textDate.text = item.dateText()
             textTitle.text = item.title
 
-            textActivity.text = item.activityTitle.orEmpty()
+            textActivity.text = "활동 · " + item.activityTitle.orEmpty()
             textActivity.visibility = if (item.activityTitle.isNullOrBlank()) View.GONE else View.VISIBLE
             textCategory.text = item.category.label
 

@@ -204,6 +204,9 @@ class CalendarFragment : Fragment() {
         inner class Holder(private val b: ItemCalendarEventBinding) : RecyclerView.ViewHolder(b.root) {
             fun bind(event: ScheduleEvent) {
                 b.textTitle.text = event.title
+
+                b.textActivity.text = "활동 · " + event.activityTitle.orEmpty()
+                b.textActivity.visibility = if (event.activityTitle.isNullOrBlank()) View.GONE else View.VISIBLE
                 b.textRange.text = event.rangeText()
                 b.textPlace.text = event.place.orEmpty()
                 b.rowPlace.visibility = if (event.place.isNullOrBlank()) View.GONE else View.VISIBLE

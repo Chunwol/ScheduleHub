@@ -91,17 +91,19 @@ private fun Context.showMethodSheet(activityId: Long, standalone: Boolean) {
             .putExtra("standalone", standalone)
             .apply { if (activityId != 0L) putExtra("activityId", activityId) }
     )
-    showSheet(
-        if (single) "단일 일정 추가" else "활동 추가",
-        listOf(
-            SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
-            SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
-            SheetItem(R.drawable.self_ic, "직접 입력") {
-                val target = if (single) ScheduleEditActivity::class.java else ActivityAddActivity::class.java
-                startActivity(Intent(this, target).apply { if (activityId != 0L) putExtra("activityId", activityId) })
-            },
-        ),
+    val items = mutableListOf(
+        SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
+        SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
     )
+
+    if (single) {
+        items += SheetItem(R.drawable.self_ic, "직접 입력") {
+            startActivity(Intent(this, ScheduleEditActivity::class.java).apply {
+                if (activityId != 0L) putExtra("activityId", activityId)
+            })
+        }
+    }
+    showSheet(if (single) "단일 일정 추가" else "활동 추가", items)
 }
 
 fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
