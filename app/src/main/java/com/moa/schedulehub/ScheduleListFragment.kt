@@ -1,5 +1,6 @@
 package com.moa.schedulehub
 
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -15,6 +16,7 @@ import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
@@ -72,19 +74,23 @@ class ScheduleListFragment : Fragment() {
         savedInstanceState: Bundle?
     ) {
         super.onViewCreated(view, savedInstanceState)
+        binding.btnAdd.backgroundTintList = ColorStateList.valueOf(
+            requireContext().getColor(R.color.import_action),
+        )
 
         // 일정 카드를 클릭하면 상세 화면으로 이동
-        adapter = ScheduleAdapter { event ->
-            startActivity(
-                Intent(
-                    requireContext(),
-                    ScheduleDetailActivity::class.java
-                ).putExtra(
-                    ReminderContract.EXTRA_EVENT_ID,
-                    event.id
+        adapter = ScheduleAdapter(
+            onItemClick = { event ->
+                startActivity(
+                    Intent(requireContext(), ScheduleDetailActivity::class.java)
+                        .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
                 )
-            )
-        }
+            },
+            onItemLongClick = { event ->
+                showEventActions(event.id, event.title)
+                true
+            },
+        )
 
         binding.recyclerSchedule.layoutManager =
             LinearLayoutManager(requireContext())
@@ -250,6 +256,36 @@ class ScheduleListFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showEventActions(eventId: Long, title: String) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setItems(arrayOf("수정", "삭제")) { _, action ->
+                if (action == 0) {
+                    startActivity(
+                        Intent(requireContext(), ScheduleEditActivity::class.java)
+                            .putExtra(ReminderContract.EXTRA_EVENT_ID, eventId)
+                    )
+                } else {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("일정 삭제")
+                        .setMessage("'$title' 일정을 삭제할까요?")
+                        .setNegativeButton("취소", null)
+                        .setPositiveButton("삭제") { _, _ ->
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                val error = viewModel.runWrite { deleteEvent(eventId) }
+                                Toast.makeText(
+                                    requireContext(),
+                                    error ?: "일정을 삭제했어요.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                        .show()
+                }
+            }
+            .show()
     }
 
     // 상태, 카테고리, 검색어에 맞는 일정 표시

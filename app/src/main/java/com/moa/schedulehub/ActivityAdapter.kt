@@ -14,7 +14,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class ActivityAdapter(
-    private val onClick: (ActivitySummary) -> Unit
+    private val onClick: (ActivitySummary) -> Unit,
+    private val onLongClick: (ActivitySummary) -> Boolean,
 ) : RecyclerView.Adapter<ActivityAdapter.ViewHolder>() {
     private var list = listOf<ActivitySummary>()
     private var events = listOf<ScheduleEvent>()
@@ -100,6 +101,9 @@ class ActivityAdapter(
         // 활동 카드를 클릭하면 선택한 활동 정보 전달
         binding.root.setOnClickListener {
             onClick(item)
+        }
+        binding.root.setOnLongClickListener {
+            onLongClick(item)
         }
     }
     override fun getItemCount(): Int = list.size

@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
 
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
 
             // 메인 화면의 왼쪽, 위쪽, 오른쪽 여백 설정
@@ -66,12 +66,20 @@ class MainActivity : AppCompatActivity() {
             )
 
             // 아래쪽 시스템 바 높이는 하단바가 흰 배경으로 채운다(여백이 떠 보이지 않게
+            val topPadding = (12 * resources.displayMetrics.density).toInt()
             binding.bottomNav.setPadding(
                 0,
-                (12 * resources.displayMetrics.density).toInt(),
+                topPadding,
                 0,
                 bars.bottom
             )
+            val navigationHeight =
+                (64 * resources.displayMetrics.density).toInt() + topPadding + bars.bottom
+            if (binding.bottomNav.layoutParams.height != navigationHeight) {
+                binding.bottomNav.layoutParams = binding.bottomNav.layoutParams.apply {
+                    height = navigationHeight
+                }
+            }
             insets
         }
         requestNotificationPermission()

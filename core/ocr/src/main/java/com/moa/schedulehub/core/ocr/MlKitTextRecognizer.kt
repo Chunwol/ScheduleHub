@@ -39,7 +39,7 @@ class MlKitTextRecognizer(private val context: Context, private val enhanced: Bo
         withContext(Dispatchers.IO) {
             try {
                 if (!enhanced) {
-                val image = InputImage.fromFilePath(context, imageUri)
+                    val image = InputImage.fromFilePath(context, imageUri)
                     return@withContext Result.success(RecognizedText(read(image)))
                 }
                 val bitmap=OcrBitmapDecoder.decode(context,imageUri)

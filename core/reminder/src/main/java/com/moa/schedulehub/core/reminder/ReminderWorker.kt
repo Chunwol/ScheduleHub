@@ -40,7 +40,12 @@ internal class ReminderWorker(
         // 날짜를 옮겼거나 그 알림을 끈 뒤라면 띄우지 않는다
         if (!current.needsReminder || current.startAt != start || start == null ||
             current.timeSpecified != scheduledTimeSpecified || minutes !in current.reminders) return Result.success()
-        if (!canNotify(applicationContext)) return Result.success()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return Result.success()
         ensureChannel(applicationContext)
 
         val ctx = applicationContext
@@ -74,7 +79,11 @@ internal class ReminderWorker(
             .build()
 
         // 한 일정의 알림 여러 개가 서로 덮어쓰지 않게 일정마다 태그를 두고 분 값을 번호로 쓴다
-        NotificationManagerCompat.from(ctx).notify("event-$id", minutes, notification)
+        try {
+            NotificationManagerCompat.from(ctx).notify("event-$id", minutes, notification)
+        } catch (_: SecurityException) {
+            return Result.success()
+        }
         return Result.success()
     }
 
