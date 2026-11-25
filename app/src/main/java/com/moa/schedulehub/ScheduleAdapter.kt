@@ -43,6 +43,9 @@ class ScheduleAdapter(
             textDateHeader.visibility = if (showDate) View.VISIBLE else View.GONE
             textDate.text = item.dateText()
             textTitle.text = item.title
+            // 어느 활동의 일정인지 제목 위에 보여 준다. 활동 없는 일정이면 숨긴다
+            textActivity.text = item.activityTitle.orEmpty()
+            textActivity.visibility = if (item.activityTitle.isNullOrBlank()) View.GONE else View.VISIBLE
             textCategory.text = item.category.label
 
             val phase = item.phase(now)

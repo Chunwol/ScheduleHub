@@ -1,6 +1,5 @@
 package com.moa.schedulehub
 
-import android.app.DatePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -86,9 +85,8 @@ class MyFragment : Fragment() {
         binding.rowAiSettings.setOnClickListener { startActivity(Intent(requireContext(), AiSettingsActivity::class.java)) }
         binding.rowWidget.setOnClickListener { askWidget() }
 
-        binding.btnMonth.setOnClickListener {
-            selectMonth()
-        }
+        binding.btnPrevMonth.setOnClickListener { moveMonth(-1) }
+        binding.btnNextMonth.setOnClickListener { moveMonth(1) }
         // 설정 버튼은 MainActivity의 공통 상단바에서 처리
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -106,34 +104,17 @@ class MyFragment : Fragment() {
         }
     }
 
-    private fun selectMonth() {
-        DatePickerDialog(
-            requireContext(),
-            { _, year, selectedMonth, _ ->
-                month = YearMonth.of(
-                    year,
-                    selectedMonth + 1
-                )
-
-                val state = viewModel.state.value
-
-                showStats(
-                    state.workspace.monthStats(
-                        month,
-                        state.now
-                    )
-                )
-            },
-            month.year,
-            month.monthValue - 1,
-            1
-        ).show()
+    // 달력을 띄우지 않고 화살표로 한 달씩 이동
+    private fun moveMonth(delta: Long) {
+        month = month.plusMonths(delta)
+        val state = viewModel.state.value
+        showStats(state.workspace.monthStats(month, state.now))
     }
 
     private fun showStats(stats: MonthStats) {
 
         binding.btnMonth.text =
-            "${month.year}년 ${month.monthValue}월 ▼"
+            "${month.year}년 ${month.monthValue}월"
 
         binding.textTotal.text =
             "전체\n${stats.total}개"

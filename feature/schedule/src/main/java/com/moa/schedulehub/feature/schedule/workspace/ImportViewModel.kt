@@ -132,7 +132,7 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
             catch(e: Exception){if(ticket==generation)mutable.update{it.copy(working=false,refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,error=e.message ?: "자료를 정리하지 못했어요. 원본과 초안을 확인해 주세요")}}
         }
     }
-    fun save() {
+    fun save(extraSources: List<ActivitySource> = emptyList()) {
         val current=state.value
         if(current.saving || current.working)return
         val activity=when(current.destination){
@@ -152,8 +152,11 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
                 val events=candidates.distinctBy{Triple(it.title,it.startAt,it.endAt)}.filter { e ->
                     e.id!=0L || snapshot.events.none{it.activityId==activity?.id && it.title==e.title && it.startAt==e.startAt && it.endAt==e.endAt}
                 }
-                repo.saveImport(activity,ActivitySource(title=current.title.ifBlank{"추가한 자료"},imageUri=current.sourceUri,text=current.raw,
+                val savedId=repo.saveImport(activity,ActivitySource(title=current.title.ifBlank{"추가한 자료"},imageUri=current.sourceUri,text=current.raw,
                     summary=current.summary,link=current.link,attachmentUri=current.document?.uri,attachmentName=current.document?.name,attachmentMime=current.document?.mime),events)
+                // 직접 고른 사진·파일은 같은 활동의 자료로 따로 보관한다
+                val target=activity?.copy(id=savedId ?: activity.id)
+                if(target!=null && target.id!=0L) extraSources.forEach{repo.saveImport(target,it,emptyList())}
                 mutable.update{it.copy(saving=false,saved=true)}
             }catch(e: CancellationException){throw e}
             catch(e: Exception){mutable.update{it.copy(saving=false,error=e.message ?: "저장하지 못했어요")}}

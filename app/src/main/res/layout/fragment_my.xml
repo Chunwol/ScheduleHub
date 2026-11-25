@@ -10,12 +10,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="0dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -29,15 +31,35 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnPrevMonth"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="#333333"
+                android:textSize="22sp"
+                android:contentDescription="이전 달" />
+
+            <TextView
                 android:id="@+id/btnMonth"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="2026년 11월 ▼"
+                android:minWidth="92dp"
+                android:text="2026년 11월"
                 android:textColor="#333333"
-                android:textSize="12sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnNextMonth"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="#333333"
+                android:textSize="22sp"
+                android:contentDescription="다음 달" />
         </LinearLayout>
 
         <LinearLayout

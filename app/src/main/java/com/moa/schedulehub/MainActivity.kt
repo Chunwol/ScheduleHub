@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -58,12 +59,17 @@ class MainActivity : AppCompatActivity() {
             )
 
             // 아래쪽 시스템 바 높이는 하단바가 흰 배경으로 채운다(여백이 떠 보이지 않게
+            val d = resources.displayMetrics.density
             binding.bottomNav.setPadding(
                 0,
-                (12 * resources.displayMetrics.density).toInt(),
+                (4 * d).toInt(),
                 0,
-                bars.bottom
+                bars.bottom + (6 * d).toInt()
             )
+            // 추가 버튼은 하단바 안 가운데에 두되 시스템 바(뒤로·홈) 높이만큼 위로 올린다
+            (binding.fabAdd.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin =
+                bars.bottom + (16 * d).toInt()
+            binding.fabAdd.requestLayout()
             insets
         }
         requestNotificationPermission()
@@ -119,13 +125,9 @@ class MainActivity : AppCompatActivity() {
             binding.pager.currentItem = 3
         }
 
-        // 캘린더·일정 탭은 자료 추가 시트, 활동 탭은 새 활동 만들기
+        // 모든 탭 공통 활동 추가 시트. 활동 탭의 직접 입력은 자료 첨부가 되는 활동 등록 화면으로 간다
         binding.fabAdd.setOnClickListener {
-            if (binding.pager.currentItem == 2) {
-                startActivity(Intent(this, ActivityAddActivity::class.java))
-            } else {
-                showSourceAddSheet()
-            }
+            showSourceAddSheet(manualAsActivityForm = binding.pager.currentItem == 2)
         }
 
         // 상단 검색 버튼: 일정·활동 탭의 검색창을 열고 닫는다
@@ -138,11 +140,10 @@ class MainActivity : AppCompatActivity() {
     private fun highlight(position: Int) {
         // 상단에는 앱 이름과 (일정·활동 탭에서만) 검색 버튼만 둔다
         binding.btnSearch.visibility =
-            if (position == 1 || position == 2) View.VISIBLE else View.GONE
+            if (position == 1 || position == 2) View.VISIBLE else View.INVISIBLE
 
-        // 추가 버튼은 마이페이지 말고 모든 탭에서 보인다
-        binding.fabAdd.visibility =
-            if (position == 3) View.GONE else View.VISIBLE
+        // 추가 버튼은 모든 탭에서 보인다(마이페이지에서도 자료 추가 시트)
+        binding.fabAdd.visibility = View.VISIBLE
 
         // 공통 상단바는 모든 탭에서 표시
         binding.titleRow.visibility = View.VISIBLE
@@ -209,5 +210,22 @@ class MainActivity : AppCompatActivity() {
                 100
             )
         }
+    }
+
+    // 입력창 바깥을 누르면 키보드를 내리고 포커스를 푼다
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
+            val focus = currentFocus
+            if (focus is android.widget.EditText) {
+                val rect = android.graphics.Rect()
+                focus.getGlobalVisibleRect(rect)
+                if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+                    focus.clearFocus()
+                    (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                        .hideSoftInputFromWindow(focus.windowToken, 0)
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 }
