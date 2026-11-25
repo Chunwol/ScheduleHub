@@ -1,15 +1,11 @@
 package com.moa.schedulehub
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.widget.PopupMenu
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -19,10 +15,6 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.moa.schedulehub.databinding.ActivityMainBinding
-import com.moa.schedulehub.widget.MonthWidgetProvider
-import com.moa.schedulehub.widget.NextEventWidgetProvider
-import com.moa.schedulehub.widget.QuickAddWidgetProvider
-import com.moa.schedulehub.widget.UpcomingWidgetProvider
 
 /*
 * 하단바를 가진 메인 화면. 수업 때처럼 Activity 하나에 Fragment를 바꿔 끼운다.
@@ -127,69 +119,34 @@ class MainActivity : AppCompatActivity() {
             binding.pager.currentItem = 3
         }
 
-        binding.btnAddActivity.setOnClickListener {
-            startActivity(
-                Intent(this, ActivityAddActivity::class.java)
-            )
-        }
-
-        binding.btnSettings.setOnClickListener(::showSettingsMenu)
-
-        binding.btnSearch.setOnClickListener {
-            supportFragmentManager.setFragmentResult(
-                "activitySearch",
-                Bundle()
-            )
-        }
-    }
-
-    /** 마이페이지 설정 버튼: AI 설정, 홈 화면 위젯 추가 */
-    private fun showSettingsMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        menu.menu.add(0, 1, 0, "AI 설정")
-        menu.menu.add(0, 2, 1, "홈 화면 위젯 추가")
-        menu.setOnMenuItemClickListener {
-            if (it.itemId == 1) startActivity(Intent(this, AiSettingsActivity::class.java)) else askWidget()
-            true
-        }
-        menu.show()
-    }
-
-    /** 위젯을 고르면 런처가 "추가할까요?" 를 묻는다. 지원하지 않는 런처면 안내만 한다 */
-    private fun askWidget() {
-        val manager = AppWidgetManager.getInstance(this)
-        if (!manager.isRequestPinAppWidgetSupported) {
-            Toast.makeText(this, "홈 화면을 길게 눌러 위젯 목록에서 '일정모아'를 골라 주세요.", Toast.LENGTH_LONG).show()
-            return
-        }
-        val options = listOf(
-            "다가오는 일정 (4×3)" to UpcomingWidgetProvider::class.java,
-            "다음 일정 (2×2)" to NextEventWidgetProvider::class.java,
-            "이번 달 달력 (4×4)" to MonthWidgetProvider::class.java,
-            "일정 추가 바 (4×1)" to QuickAddWidgetProvider::class.java,
-        )
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("홈 화면에 추가")
-            .setItems(options.map { it.first }.toTypedArray()) { _, which ->
-                manager.requestPinAppWidget(ComponentName(this, options[which].second), null, null)
+        // 캘린더·일정 탭은 자료 추가 시트, 활동 탭은 새 활동 만들기
+        binding.fabAdd.setOnClickListener {
+            if (binding.pager.currentItem == 2) {
+                startActivity(Intent(this, ActivityAddActivity::class.java))
+            } else {
+                showSourceAddSheet()
             }
-            .setNegativeButton("닫기", null)
-            .show()
+        }
+
+        // 상단 검색 버튼: 일정·활동 탭의 검색창을 열고 닫는다
+        binding.btnSearch.setOnClickListener {
+            val key = if (binding.pager.currentItem == 1) "scheduleSearch" else "activitySearch"
+            supportFragmentManager.setFragmentResult(key, Bundle())
+        }
     }
 
     private fun highlight(position: Int) {
+        // 상단에는 앱 이름과 (일정·활동 탭에서만) 검색 버튼만 둔다
         binding.btnSearch.visibility =
-            if (position == 2) View.VISIBLE else View.GONE
+            if (position == 1 || position == 2) View.VISIBLE else View.GONE
 
-        binding.btnAddActivity.visibility =
-            if (position == 2) View.VISIBLE else View.GONE
+        // 추가 버튼은 마이페이지 말고 모든 탭에서 보인다
+        binding.fabAdd.visibility =
+            if (position == 3) View.GONE else View.VISIBLE
 
         // 공통 상단바는 모든 탭에서 표시
         binding.titleRow.visibility = View.VISIBLE
 
-        // 마이페이지에서만 설정 버튼 표시
-        binding.btnSettings.visibility =
-            if (position == 3) View.VISIBLE else View.GONE
 
         /*
          * on: 선택된 탭의 파란색

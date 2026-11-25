@@ -1,6 +1,9 @@
 package com.moa.schedulehub
 
 import android.app.Activity
+import android.content.res.ColorStateList
+import android.widget.TextView
+import com.moa.schedulehub.core.model.EventPhase
 import android.app.Application
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -105,4 +108,17 @@ fun Activity.padForSystemBars() {
         v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
         insets
     }
+}
+
+/** 일정 상태 배지: 상태 이름과 글자색·배경색을 한 곳의 규칙으로 정한다 */
+fun TextView.showPhase(phase: EventPhase) {
+    val (text, bg) = when (phase) {
+        EventPhase.UPCOMING -> R.color.state_upcoming to R.color.state_upcoming_bg
+        EventPhase.ONGOING -> R.color.state_ongoing to R.color.state_ongoing_bg
+        EventPhase.ENDED -> R.color.state_ended to R.color.state_ended_bg
+        EventPhase.DONE -> R.color.state_completed to R.color.state_completed_bg
+    }
+    this.text = phase.label
+    setTextColor(context.getColor(text))
+    backgroundTintList = ColorStateList.valueOf(context.getColor(bg))
 }

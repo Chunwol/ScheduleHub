@@ -99,10 +99,17 @@ class WorkspaceViewModel(
     private fun currentTime() = today().atTime(LocalTime.now())
     fun clearError() = mutable.update { it.copy(error = null) }
 
-    fun saveActivity(activity: ActivityFolder) = write {
+    /** 활동을 저장하고, 함께 고른 자료(사진·파일)를 그 활동에 붙인다 */
+    fun saveActivity(activity: ActivityFolder, sources: List<ActivitySource> = emptyList()) = write {
         require(activity.title.isNotBlank()) { "활동 이름을 입력해 주세요" }
         val id = repository.saveActivity(activity.copy(title = activity.title.trim()))
+        sources.forEach { repository.saveImport(activity.copy(id = id), it, emptyList()) }
         mutable.update { it.copy(lastSavedActivityId = id) }
+    }
+    /** 이미 있는 활동에 자료(사진·파일)를 붙인다. 일정은 만들지 않는다 */
+    fun addSources(activityId: Long, sources: List<ActivitySource>) = write {
+        val folder = requireNotNull(repository.snapshot().activities.firstOrNull { it.id == activityId }) { "활동을 찾을 수 없습니다" }
+        sources.forEach { repository.saveImport(folder, it, emptyList()) }
     }
     fun setActivityStatus(id: Long, status: ActivityStatus) = write {
         require(repository.snapshot().activities.any { it.id == id }) { "활동을 찾을 수 없습니다" }

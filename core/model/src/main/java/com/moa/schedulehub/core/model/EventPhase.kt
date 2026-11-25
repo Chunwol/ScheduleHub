@@ -63,12 +63,14 @@ enum class EventFilter(val label: String) {
     OPEN("미완료"),
     UPCOMING("예정"),
     ONGOING("진행 중"),
+    ENDED("종료"),
     DONE("완료");
 
     fun matches(phase: EventPhase): Boolean = when (this) {
         OPEN -> phase != EventPhase.DONE
         UPCOMING -> phase == EventPhase.UPCOMING
         ONGOING -> phase == EventPhase.ONGOING
+        ENDED -> phase == EventPhase.ENDED
         DONE -> phase == EventPhase.DONE
     }
 }

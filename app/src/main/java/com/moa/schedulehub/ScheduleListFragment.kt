@@ -91,16 +91,6 @@ class ScheduleListFragment : Fragment() {
 
         binding.recyclerSchedule.adapter = adapter
 
-        // 일정 등록 화면으로 이동
-        binding.btnAdd.setOnClickListener {
-            startActivity(
-                Intent(
-                    requireContext(),
-                    ImportActivity::class.java
-                )
-            )
-        }
-
         // 카테고리 목록을 Spinner에 표시
         val spinnerAdapter = ArrayAdapter(
             requireContext(),
@@ -167,6 +157,17 @@ class ScheduleListFragment : Fragment() {
             lastState?.let(::render)
         }
 
+        binding.btnEnded.setOnClickListener {
+            statusTab =
+                if (statusTab == EventFilter.ENDED) {
+                    null
+                } else {
+                    EventFilter.ENDED
+                }
+
+            lastState?.let(::render)
+        }
+
         binding.btnCompleted.setOnClickListener {
             statusTab =
                 if (statusTab == EventFilter.DONE) {
@@ -176,6 +177,13 @@ class ScheduleListFragment : Fragment() {
                 }
 
             lastState?.let(::render)
+        }
+
+        // 상단 검색 버튼으로 검색창 표시 또는 숨김. 숨길 때는 검색어도 비운다
+        parentFragmentManager.setFragmentResultListener("scheduleSearch", viewLifecycleOwner) { _, _ ->
+            val show = binding.searchBar.visibility == View.GONE
+            binding.searchBar.visibility = if (show) View.VISIBLE else View.GONE
+            if (!show) binding.editSearch.setText("")
         }
 
         binding.editSearch.setOnEditorActionListener {
@@ -323,6 +331,15 @@ class ScheduleListFragment : Fragment() {
 
         binding.btnOngoing.setTextColor(
             if (binding.btnOngoing.isSelected) {
+                Color.rgb(120, 179, 220)
+            } else {
+                Color.GRAY
+            }
+        )
+        binding.btnEnded.isSelected = statusTab == EventFilter.ENDED
+
+        binding.btnEnded.setTextColor(
+            if (binding.btnEnded.isSelected) {
                 Color.rgb(120, 179, 220)
             } else {
                 Color.GRAY

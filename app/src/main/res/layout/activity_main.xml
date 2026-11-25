@@ -51,31 +51,7 @@
             android:layout_height="48dp"
             android:padding="12dp"
             android:src="@drawable/ic_search"
-            android:contentDescription="활동 검색"
-            android:visibility="gone"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <ImageView
-            android:id="@+id/btnAddActivity"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="12dp"
-            android:src="@drawable/outline_add_2_24"
-            android:contentDescription="활동 추가"
-            android:visibility="gone"
-            android:clickable="true"
-            android:focusable="true" />
-
-       <TextView
-            android:id="@+id/btnSettings"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:gravity="center"
-            android:text="⚙"
-            android:textColor="#222222"
-            android:textSize="28sp"
-            android:contentDescription="설정"
+            android:contentDescription="검색"
             android:visibility="gone"
             android:clickable="true"
             android:focusable="true" />
@@ -168,4 +144,20 @@
             android:focusable="true" />
 
     </LinearLayout>
+
+    <!-- 캘린더·일정·활동 탭 공통 추가 버튼. 하단바 위 가운데 -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAdd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp"
+        android:contentDescription="추가"
+        android:src="@drawable/add_ic"
+        app:backgroundTint="@color/main"
+        app:fabCustomSize="60dp"
+        app:tint="@color/white"
+        app:shapeAppearanceOverlay="@style/fabDesign"
+        app:layout_constraintBottom_toTopOf="@id/bottomNav"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

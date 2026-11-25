@@ -57,7 +57,7 @@ class ScheduleDetailActivity : AppCompatActivity() {
         textTitle.text = event.title
         textDate.text = event.dateText()
         textCategory.text = event.category.label
-        textStatus.text = event.phase().label
+        textStatus.showPhase(event.phase())
 
         textStart.text = "시작: " + event.startAt?.withOptionalTime(event.timeSpecified).orEmpty()
         textEnd.text = "종료: " + event.endAt?.withOptionalTime(event.endTimeSpecified).orEmpty()

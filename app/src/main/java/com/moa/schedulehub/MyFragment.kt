@@ -1,6 +1,15 @@
 package com.moa.schedulehub
 
 import android.app.DatePickerDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import com.moa.schedulehub.widget.MonthWidgetProvider
+import com.moa.schedulehub.widget.NextEventWidgetProvider
+import com.moa.schedulehub.widget.QuickAddWidgetProvider
+import com.moa.schedulehub.widget.UpcomingWidgetProvider
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -74,6 +83,9 @@ class MyFragment : Fragment() {
             )
         )
         setLegendColors()
+        binding.rowAiSettings.setOnClickListener { startActivity(Intent(requireContext(), AiSettingsActivity::class.java)) }
+        binding.rowWidget.setOnClickListener { askWidget() }
+
         binding.btnMonth.setOnClickListener {
             selectMonth()
         }
@@ -313,5 +325,28 @@ class MyFragment : Fragment() {
         binding.layoutChart.removeView(donutView)
         _binding = null
         super.onDestroyView()
+    }
+
+    /** 위젯을 고르면 런처가 "추가할까요?" 를 묻는다. 지원하지 않는 런처면 안내만 한다 */
+    private fun askWidget() {
+        val ctx = requireContext()
+        val manager = AppWidgetManager.getInstance(ctx)
+        if (!manager.isRequestPinAppWidgetSupported) {
+            Toast.makeText(ctx, "홈 화면을 길게 눌러 위젯 목록에서 '일정모아'를 골라 주세요.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val options = listOf(
+            "다가오는 일정 (4×3)" to UpcomingWidgetProvider::class.java,
+            "다음 일정 (2×2)" to NextEventWidgetProvider::class.java,
+            "이번 달 달력 (4×4)" to MonthWidgetProvider::class.java,
+            "일정 추가 바 (4×1)" to QuickAddWidgetProvider::class.java,
+        )
+        AlertDialog.Builder(ctx)
+            .setTitle("홈 화면에 추가")
+            .setItems(options.map { it.first }.toTypedArray()) { _, which ->
+                manager.requestPinAppWidget(ComponentName(ctx, options[which].second), null, null)
+            }
+            .setNegativeButton("닫기", null)
+            .show()
     }
 }

@@ -127,7 +127,6 @@ class CalendarFragment : Fragment() {
         binding.noSchedule.setOnTouchListener(emptySwipe)
         binding.selectedDate.setOnTouchListener(emptySwipe)
 
-        binding.addSchedule.setOnClickListener { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

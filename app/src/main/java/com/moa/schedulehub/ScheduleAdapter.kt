@@ -46,17 +46,7 @@ class ScheduleAdapter(
             textCategory.text = item.category.label
 
             val phase = item.phase(now)
-            textStatus.text = phase.label
-            textStatus.setTextColor(
-                root.context.getColor(
-                    when (phase) {
-                        EventPhase.UPCOMING -> R.color.state_upcoming
-                        EventPhase.ONGOING -> R.color.state_ongoing
-                        EventPhase.ENDED -> R.color.state_incomplete
-                        EventPhase.DONE -> R.color.state_completed
-                    }
-                )
-            )
+            textStatus.showPhase(phase)
             imageCategory.setImageResource(
                 when (item.category) {
                     Category.CONTEST -> R.drawable.cat_idea

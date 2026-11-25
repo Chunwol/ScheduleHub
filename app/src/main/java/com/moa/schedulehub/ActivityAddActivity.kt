@@ -2,6 +2,9 @@
 package com.moa.schedulehub
 
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import android.net.Uri
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +28,17 @@ class ActivityAddActivity : AppCompatActivity() {
             this,
             WorkspaceFactory(application)
         )[WorkspaceViewModel::class.java]
+    }
+
+    // 활동과 함께 붙일 자료(사진·파일). 저장할 때 앱 저장소로 복사한다
+    private class Pending(val uri: Uri, val isImage: Boolean, val name: String)
+    private val pending = mutableListOf<Pending>()
+
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) addPending(Pending(uri, true, displayName(uri) ?: "사진 ${pending.size + 1}"))
+    }
+    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) addPending(Pending(uri, false, displayName(uri) ?: "파일 ${pending.size + 1}"))
     }
 
     private var saving = false
@@ -52,6 +66,11 @@ class ActivityAddActivity : AppCompatActivity() {
         )
 
         binding.spinnerCategory.adapter = adapter
+
+        binding.btnPickPhoto.setOnClickListener {
+            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        binding.btnPickFile.setOnClickListener { filePicker.launch(MATERIAL_FILE_TYPES) }
 
         binding.btnBack.setOnClickListener {
             finish()
@@ -137,7 +156,50 @@ class ActivityAddActivity : AppCompatActivity() {
         started = false
         binding.btnAdd.isEnabled = false
 
-        // ViewModel에 활동 저장 요청
-        viewModel.saveActivity(activity)
+        // 자료를 앱 저장소로 복사한 뒤 활동과 함께 저장
+        lifecycleScope.launch {
+            try {
+                val sources = pending.map { buildMaterial(it.uri, it.isImage) }
+                viewModel.saveActivity(activity, sources)
+            } catch (e: Exception) {
+                Toast.makeText(this@ActivityAddActivity, e.message ?: "자료를 추가하지 못했어요", Toast.LENGTH_SHORT).show()
+                saving = false
+                binding.btnAdd.isEnabled = true
+            }
+        }
+    }
+
+    private fun addPending(item: Pending) {
+        pending += item
+        showPending()
+    }
+
+    /** 고른 자료를 한 줄씩 보여 준다. ✕ 를 누르면 뺀다 */
+    private fun showPending() {
+        val box = binding.layoutMaterials
+        box.removeAllViews()
+        val density = resources.displayMetrics.density
+        pending.forEach { item ->
+            val row = android.widget.LinearLayout(this).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * density).toInt(), 0, 0)
+                addView(android.widget.TextView(context).apply {
+                    text = (if (item.isImage) "사진 · " else "파일 · ") + item.name
+                    textSize = 13f
+                    setTextColor(android.graphics.Color.parseColor("#555555"))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                }, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(android.widget.TextView(context).apply {
+                    text = "✕"
+                    textSize = 16f
+                    setTextColor(android.graphics.Color.GRAY)
+                    setPadding((12 * density).toInt(), 0, 0, 0)
+                    contentDescription = "자료 빼기"
+                    setOnClickListener { pending.remove(item); showPending() }
+                })
+            }
+            box.addView(row)
+        }
     }
 }
