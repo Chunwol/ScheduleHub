@@ -28,7 +28,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:fontFamily="@font/notosans_medium"
-        android:text="사진을 찍거나 텍스트를 입력해 일정을 추가해보세요!"
+        android:text="오른쪽 위 + 버튼으로 단일 일정을 추가해 보세요!"
         android:textColor="@color/gray"
         android:textSize="13sp" />
 

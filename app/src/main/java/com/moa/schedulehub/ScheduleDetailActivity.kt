@@ -71,9 +71,13 @@ class ScheduleDetailActivity : AppCompatActivity() {
 
         textStart.text = "시작: " + event.startAt?.withOptionalTime(event.timeSpecified).orEmpty()
         textEnd.text = "종료: " + event.endAt?.withOptionalTime(event.endTimeSpecified).orEmpty()
+
         textPlace.text = "장소: " + event.place.orEmpty()
+        textPlace.visibility = if (event.place.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         textUrl.text = "URL: " + event.link.orEmpty()
+        textUrl.visibility = if (event.link.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         textMemo.text = "메모: " + event.memo.orEmpty()
+        textMemo.visibility = if (event.memo.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         textAlarm.text = "알림: " + if (event.reminders.isEmpty()) "알림 없음"
         else event.reminders.joinToString(", ") { reminderLabel(it) }
 

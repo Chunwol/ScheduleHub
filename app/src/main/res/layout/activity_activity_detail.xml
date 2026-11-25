@@ -10,7 +10,7 @@
         <TextView android:id="@+id/textCategory" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="학교 활동" android:textSize="12sp" android:textColor="#397DA7" android:background="@drawable/bg_status_chip" android:paddingHorizontal="15dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" android:layout_marginRight="9dp" />
         <TextView android:id="@+id/textStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="진행 중" android:textSize="12sp" android:textColor="#478866" android:paddingHorizontal="15dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" android:background="@drawable/bg_status_chip" />
     </LinearLayout>
-    <TextView android:id="@+id/textTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="20dp" android:text="스마트앱 프로젝트 팀플" android:textSize="24sp" android:textColor="@color/black" android:fontFamily="@font/notosans_bold" android:includeFontPadding="false" />
+    <TextView android:id="@+id/textTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="24dp" android:text="스마트앱 프로젝트 팀플" android:textSize="24sp" android:textColor="@color/black" android:fontFamily="@font/notosans_bold" android:includeFontPadding="false" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="35dp">
         <com.google.android.material.tabs.TabLayout android:id="@+id/activityDetailTabLayout" android:layout_width="match_parent" android:layout_height="50dp" android:background="#F9FCFD" app:tabMode="fixed" app:tabGravity="fill" app:tabTextColor="@color/gray" app:tabSelectedTextColor="@color/main" app:tabIndicatorColor="@color/main" app:tabIndicatorFullWidth="true" />
         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E5E8EB" android:layout_gravity="bottom" />
@@ -18,19 +18,19 @@
     <FrameLayout android:id="@+id/ActivityDetailThreeLayout" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F9FCFD" android:id="@+id/layoutSchedule">
             <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-                <LinearLayout android:id="@+id/activityTabLayoutSchedule" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="36dp">
+                <LinearLayout android:id="@+id/activityTabLayoutSchedule" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="36dp">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                         <TextView android:id="@+id/textScheduleCount" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" android:text="전체 일정 5개" android:textColor="@color/black" android:textSize="18sp" />
                         <ImageView android:id="@+id/btnAddSchedule" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="일정 추가" android:src="@drawable/add_schedule" android:padding="14dp" />
                     </LinearLayout>
-                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerSchedule" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:visibility="gone" android:nestedScrollingEnabled="false" />
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerSchedule" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" android:nestedScrollingEnabled="false" />
                     <include android:id="@+id/emptySchedule" layout="@layout/activity_activity_empty" android:visibility="gone" />
                 </LinearLayout>
             </ScrollView>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F9FCFD" android:id="@+id/layoutInfo" android:visibility="gone">
             <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
-                <LinearLayout android:id="@+id/activityTabLayoutInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="20dp">
+                <LinearLayout android:id="@+id/activityTabLayoutInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="20dp">
                     <LinearLayout android:id="@+id/ActivityInfoBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp" android:background="@drawable/box_design">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="활동이름" android:textSize="14sp" android:textColor="@color/black" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" />
                         <TextView android:id="@+id/textInfoName" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textSize="14sp" android:layout_marginTop="3dp" android:textColor="#565658" android:fontFamily="@font/notosans_regular" android:includeFontPadding="false" />
@@ -47,7 +47,7 @@
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F9FCFD" android:id="@+id/layoutSource" android:visibility="gone">
             <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
-                <LinearLayout android:id="@+id/activityTabLayoutData" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="40dp">
+                <LinearLayout android:id="@+id/activityTabLayoutData" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="40dp">
                     <TextView android:id="@+id/textSourceCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="자료 몇개" android:textSize="18sp" android:textColor="@color/black" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" />
                     <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerSource" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="15dp" android:visibility="gone" android:nestedScrollingEnabled="false" />
                     <include android:id="@+id/activityEmptyData" layout="@layout/activity_activity_empty" android:visibility="gone" />

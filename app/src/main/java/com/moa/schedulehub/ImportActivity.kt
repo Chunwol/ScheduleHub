@@ -114,6 +114,13 @@ class ImportActivity : AppCompatActivity() {
         }
 
         binding.btnPrimary.setOnClickListener { onPrimary() }
+
+        binding.textNotice.maxLines = 1
+        binding.textNotice.ellipsize = android.text.TextUtils.TruncateAt.END
+        binding.textNotice.setOnClickListener {
+            val open = binding.textNotice.maxLines == 1
+            binding.textNotice.maxLines = if (open) Int.MAX_VALUE else 1
+        }
         if (singleMode) applySingleLayout()
 
         lifecycleScope.launch {

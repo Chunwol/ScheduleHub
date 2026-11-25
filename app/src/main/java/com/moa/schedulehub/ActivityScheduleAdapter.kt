@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.moa.schedulehub.core.model.EventPhase
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.model.dday
 import com.moa.schedulehub.core.model.phase
@@ -29,8 +30,9 @@ class ActivityScheduleViewHolder(
             if (item.phase().isFinished) {
                 ScheduleOneDday.visibility = View.INVISIBLE
                 ActivityDetailScheduleBefore.setImageResource(R.drawable.ac_schedule_after)
-                ScheduleOneTitle.setTextColor(root.context.getColor(R.color.ac_sh_after))
-                ScheduleOneDate.setTextColor(root.context.getColor(R.color.ac_sh_after))
+
+                ScheduleOneTitle.setTextColor(Color.parseColor("#555555"))
+                ScheduleOneDate.setTextColor(Color.parseColor("#777777"))
                 ScheduleOneTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
             }
             else {
@@ -59,6 +61,13 @@ class ActivityScheduleViewHolder(
                     ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_long)
                     ScheduleOneDday.setTextColor(root.context.getColor(R.color.activity_day_text))
                 }
+            }
+
+            if (item.phase().isFinished) {
+
+                ScheduleOneDday.visibility = View.VISIBLE
+                ScheduleOneDday.setBackgroundResource(R.drawable.bg_status_chip)
+                ScheduleOneDday.showPhase(item.phase())
             }
 
             ActivityLine.visibility =
