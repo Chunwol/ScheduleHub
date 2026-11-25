@@ -366,6 +366,7 @@
             android:visibility="gone">
 
             <LinearLayout
+                android:id="@+id/layoutReview"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -418,7 +419,7 @@
                     style="@style/MoaField"
                     android:hint="활동 또는 자료 이름" />
 
-                <TextView style="@style/MoaLabel" android:text="카테고리" />
+                <TextView android:id="@+id/labelCategory" style="@style/MoaLabel" android:text="카테고리" />
 
                 <Spinner
                     android:id="@+id/spinnerCategory"
@@ -432,12 +433,14 @@
                     android:spinnerMode="dropdown" />
 
                 <View
+                    android:id="@+id/dividerEvents"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="20dp"
                     android:background="#E1E5E8" />
 
                 <LinearLayout
+                    android:id="@+id/headerEvents"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"

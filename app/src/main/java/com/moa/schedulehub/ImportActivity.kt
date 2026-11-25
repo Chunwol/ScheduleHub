@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -119,6 +120,7 @@ class ImportActivity : AppCompatActivity() {
         }
 
         binding.btnPrimary.setOnClickListener { onPrimary() }
+        if (singleMode) applySingleLayout()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect(::render) }
@@ -402,7 +404,17 @@ class ImportActivity : AppCompatActivity() {
         val b = ItemImportEventBinding.inflate(LayoutInflater.from(this), binding.rowsContainer, false)
         val event = row.event
         b.textLabel.text = if (singleMode) "일정" else "일정 ${index + 1}"
-        if (singleMode) b.btnRemove.visibility = View.GONE
+        if (singleMode) {
+            // 카드 테두리와 "일정" 머리글 없이 입력 칸만 둔다
+            b.rowHeader.visibility = View.GONE
+            // 머리글을 없앤 대신 각 칸이 무엇인지 라벨을 붙인다
+            b.labelEventTitle.visibility = View.VISIBLE
+            b.labelStart.visibility = View.VISIBLE
+            b.labelEnd.visibility = View.VISIBLE
+            b.root.background = null
+            b.root.setPadding(0, 0, 0, 0)
+            (b.root.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 0
+        }
         b.btnRemove.text = if (row.selected) "🗑" else "↩ 다시 포함"
         b.root.alpha = if (row.selected) 1f else 0.45f
         b.editEventTitle.setText(event.title)
@@ -458,6 +470,24 @@ class ImportActivity : AppCompatActivity() {
             true
         }
         return b.root
+    }
+
+    /**
+     * 단일 일정 확인 화면: 작은 사진 → 일정 제목·날짜 → 카테고리 → 장소·URL·메모 순서로,
+     * 카드와 겹친 제목 없이 직접 입력 화면과 비슷한 한 줄 흐름으로 만든다.
+     */
+    private fun applySingleLayout() {
+        val box = binding.layoutReview
+        val density = resources.displayMetrics.density
+        binding.imageSource.layoutParams = binding.imageSource.layoutParams.apply { height = (96 * density).toInt() }
+        binding.dividerEvents.visibility = View.GONE
+        binding.headerEvents.visibility = View.GONE
+        // 일정 카드(제목·날짜)와 추가 버튼을 안내 문구 바로 아래, 카테고리 앞으로 옮긴다
+        val at = box.indexOfChild(binding.labelTitle)
+        box.removeView(binding.rowsContainer)
+        box.removeView(binding.btnAddEvent)
+        box.addView(binding.rowsContainer, at)
+        box.addView(binding.btnAddEvent, at + 1)
     }
 
     private fun rowEvent(index: Int): ScheduleEvent = shownRows!![index].event
