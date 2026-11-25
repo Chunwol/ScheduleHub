@@ -49,7 +49,12 @@ class ScheduleEditActivity : AppCompatActivity() {
         )
         activityId = intent.getLongExtra("activityId", 0L)
 
-        if (eventId == 0L) binding.textHeader.text = "단일 일정 추가"
+        if (eventId == 0L) {
+            // 새 단일 일정에는 활동 칸을 두지 않는다 (활동 안에서 열었으면 그 활동에 붙는다)
+            binding.textHeader.text = "단일 일정 추가"
+            binding.labelActivity.visibility = android.view.View.GONE
+            binding.spinnerActivity.visibility = android.view.View.GONE
+        }
 
         binding.btnBack.setOnClickListener {
             finish()
