@@ -25,6 +25,7 @@
             android:focusable="true" />
 
         <TextView
+            android:id="@+id/textHeader"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -136,6 +137,7 @@
                 android:textColorHint="#AAAAAA" />
 
             <TextView
+                android:id="@+id/labelMaterial"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -144,6 +146,7 @@
                 android:textColor="#222222" />
 
             <LinearLayout
+                android:id="@+id/rowMaterialButtons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -189,7 +192,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="40dp"
-                android:backgroundTint="#78B3DC"
+                android:backgroundTint="@color/primary_strong"
                 android:text="추가"
                 android:textSize="14sp"
                 android:textColor="#FFFFFF"

@@ -54,6 +54,17 @@ class ScheduleDetailActivity : AppCompatActivity() {
     private fun show(event: ScheduleEvent) = with(binding) {
         hasSource = !event.imageUri.isNullOrBlank() || !event.sourceText.isNullOrBlank()
         textTitle.text = event.title
+
+        val parentId = event.activityId
+        if (parentId != null && !event.activityTitle.isNullOrBlank()) {
+            textActivityLink.text = "활동 · ${event.activityTitle}  ›"
+            textActivityLink.visibility = android.view.View.VISIBLE
+            textActivityLink.setOnClickListener {
+                startActivity(Intent(this@ScheduleDetailActivity, ActivityDetailActivity::class.java).putExtra("activityId", parentId))
+            }
+        } else {
+            textActivityLink.visibility = android.view.View.GONE
+        }
         textDate.text = event.dateText()
         textCategory.text = event.category.label
         textStatus.showPhase(event.phase())

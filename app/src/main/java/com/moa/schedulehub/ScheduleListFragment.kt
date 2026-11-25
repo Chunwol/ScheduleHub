@@ -23,6 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.EventFilter
+import com.moa.schedulehub.core.model.EventPhase
 import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.FragmentScheduleListBinding
@@ -264,7 +265,8 @@ class ScheduleListFragment : Fragment() {
             }
             .filter {
                 statusTab == null ||
-                        statusTab!!.matches(it.phase(state.now))
+                        (statusTab!!.matches(it.phase(state.now)) &&
+                                !(statusTab == EventFilter.OPEN && it.phase(state.now) == EventPhase.ENDED))
             }
             .filter {
                 category == null || it.category == category

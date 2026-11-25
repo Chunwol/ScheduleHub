@@ -3,8 +3,12 @@ package com.moa.schedulehub
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.ViewGroup
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,47 +20,75 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
     val dialog = BottomSheetDialog(this)
     val density = resources.displayMetrics.density
     fun dp(v: Int) = (v * density).toInt()
+    val line = Color.rgb(225, 225, 225)
+
+    fun shape(fill: Int, radius: Int, stroke: Int? = null, topOnly: Boolean = false) =
+        GradientDrawable().apply {
+            setColor(fill)
+            val r = dp(radius).toFloat()
+            if (topOnly) cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) else cornerRadius = r
+            if (stroke != null) setStroke(dp(1), stroke)
+        }
 
     val box = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(20), dp(20), dp(24))
+        setPadding(dp(20), dp(12), dp(20), dp(24))
+        background = shape(Color.WHITE, 24, topOnly = true)
+
+        addView(View(context).apply { background = shape(Color.rgb(180, 180, 180), 4) },
+            LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(24)
+            })
         addView(TextView(context).apply {
             text = title
-            textSize = 16f
-            setTextColor(Color.parseColor("#161616"))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, dp(8))
-        })
-        items.forEach { item ->
+            textSize = 18f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.BLACK)
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(18) })
+
+        items.forEachIndexed { i, item ->
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 isClickable = true
                 isFocusable = true
-                setPadding(0, dp(14), 0, dp(14))
-                addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(26), dp(26)))
+                setPadding(dp(14), 0, dp(14), 0)
+                background = shape(Color.WHITE, 8, line)
+                addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
                 addView(TextView(context).apply {
                     text = item.label
-                    textSize = 15f
-                    setTextColor(Color.parseColor("#222222"))
-                    setPadding(dp(16), 0, 0, 0)
-                })
+                    textSize = 14f
+                    setTextColor(Color.DKGRAY)
+                    setPadding(dp(12), 0, 0, 0)
+                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 setOnClickListener { dialog.dismiss(); item.onClick() }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(MATCH_PARENT, dp(52)).apply { if (i < items.lastIndex) bottomMargin = dp(8) })
         }
     }
     dialog.setContentView(box)
+
+    (box.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
     dialog.show()
 }
 
-fun Context.showSourceAddSheet() {
-    fun open(method: String) = startActivity(Intent(this, ImportActivity::class.java).putExtra("importMethod", method))
+fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가", manualAsActivityForm: Boolean = false) {
+
+    fun open(method: String) = if (method == "MANUAL" && activityId != 0L) {
+        startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
+    } else startActivity(
+        Intent(this, ImportActivity::class.java)
+            .putExtra("importMethod", method)
+            .apply { if (activityId != 0L) putExtra("activityId", activityId) }
+    )
     showSheet(
-        "자료 추가",
+        title,
         listOf(
             SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
             SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
-            SheetItem(R.drawable.self_ic, "직접 입력") { open("MANUAL") },
+            SheetItem(R.drawable.self_ic, "직접 입력") {
+                if (manualAsActivityForm) startActivity(Intent(this, ActivityAddActivity::class.java)) else open("MANUAL")
+            },
         ),
     )
 }

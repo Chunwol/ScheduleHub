@@ -290,10 +290,6 @@ class ScheduleEditActivity : AppCompatActivity() {
             category == null ->
                 "카테고리를 선택하세요."
 
-            eventId == 0L &&
-                    (startDate == null || endDate == null) ->
-                "시작일과 종료일을 선택하세요."
-
             startDate == null ->
                 "시작일을 선택하세요."
 

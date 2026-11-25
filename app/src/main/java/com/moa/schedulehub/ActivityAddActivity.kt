@@ -42,6 +42,8 @@ class ActivityAddActivity : AppCompatActivity() {
     private var started = false
     private var lastId: Long? = null
 
+    private val editId by lazy { intent.getLongExtra("activityId", 0L) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -62,6 +64,24 @@ class ActivityAddActivity : AppCompatActivity() {
         )
 
         binding.spinnerCategory.adapter = adapter
+
+        if (editId != 0L) {
+            val current = viewModel.state.value.workspace.activities.firstOrNull { it.id == editId }
+            if (current == null) {
+                finish()
+                return
+            }
+            binding.textHeader.text = "활동 정보 수정"
+            binding.btnAdd.text = "저장"
+            binding.editTitle.setText(current.title)
+            binding.editPlace.setText(current.place.orEmpty())
+            binding.editMemo.setText(current.memo)
+            binding.spinnerCategory.setSelection(categories.indexOf(current.category))
+
+            binding.labelMaterial.visibility = android.view.View.GONE
+            binding.rowMaterialButtons.visibility = android.view.View.GONE
+            binding.layoutMaterials.visibility = android.view.View.GONE
+        }
 
         binding.btnPickPhoto.setOnClickListener {
             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -132,12 +152,34 @@ class ActivityAddActivity : AppCompatActivity() {
             binding.spinnerCategory.selectedItemPosition
         ]
 
-        val activity = ActivityFolder(
+        val base = if (editId != 0L) {
+            viewModel.state.value.workspace.activities.firstOrNull { it.id == editId }
+        } else null
+        if (editId != 0L && base == null) return finish()
+        val activity = (base ?: ActivityFolder(title = title, category = category)).copy(
             title = title,
             category = category,
             place = if (place.isEmpty()) null else place,
             memo = memo
         )
+
+        if (editId != 0L) {
+            saving = true
+            binding.btnAdd.isEnabled = false
+            lifecycleScope.launch {
+                viewModel.saveActivity(activity).join()
+                val error = viewModel.state.value.error
+                if (error == null) {
+                    Toast.makeText(this@ActivityAddActivity, "수정되었습니다.", Toast.LENGTH_SHORT).show()
+                    finish()
+                } else {
+                    Toast.makeText(this@ActivityAddActivity, error, Toast.LENGTH_SHORT).show()
+                    saving = false
+                    binding.btnAdd.isEnabled = true
+                }
+            }
+            return
+        }
 
         lastId = viewModel.state.value.lastSavedActivityId
         saving = true

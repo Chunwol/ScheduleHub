@@ -42,6 +42,9 @@ class ScheduleAdapter(
             textDateHeader.visibility = if (showDate) View.VISIBLE else View.GONE
             textDate.text = item.dateText()
             textTitle.text = item.title
+
+            textActivity.text = item.activityTitle.orEmpty()
+            textActivity.visibility = if (item.activityTitle.isNullOrBlank()) View.GONE else View.VISIBLE
             textCategory.text = item.category.label
 
             val phase = item.phase(now)

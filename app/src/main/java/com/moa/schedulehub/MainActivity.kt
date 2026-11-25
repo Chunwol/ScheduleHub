@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -40,12 +41,17 @@ class MainActivity : AppCompatActivity() {
                 0
             )
 
+            val d = resources.displayMetrics.density
             binding.bottomNav.setPadding(
                 0,
-                (12 * resources.displayMetrics.density).toInt(),
+                (4 * d).toInt(),
                 0,
-                bars.bottom
+                bars.bottom + (6 * d).toInt()
             )
+
+            (binding.fabAdd.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin =
+                bars.bottom + (16 * d).toInt()
+            binding.fabAdd.requestLayout()
             insets
         }
         requestNotificationPermission()
@@ -96,11 +102,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.fabAdd.setOnClickListener {
-            if (binding.pager.currentItem == 2) {
-                startActivity(Intent(this, ActivityAddActivity::class.java))
-            } else {
-                showSourceAddSheet()
-            }
+            showSourceAddSheet(manualAsActivityForm = binding.pager.currentItem == 2)
         }
 
         binding.btnSearch.setOnClickListener {
@@ -112,10 +114,9 @@ class MainActivity : AppCompatActivity() {
     private fun highlight(position: Int) {
 
         binding.btnSearch.visibility =
-            if (position == 1 || position == 2) View.VISIBLE else View.GONE
+            if (position == 1 || position == 2) View.VISIBLE else View.INVISIBLE
 
-        binding.fabAdd.visibility =
-            if (position == 3) View.GONE else View.VISIBLE
+        binding.fabAdd.visibility = View.VISIBLE
 
         binding.titleRow.visibility = View.VISIBLE
 
@@ -172,5 +173,21 @@ class MainActivity : AppCompatActivity() {
                 100
             )
         }
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
+            val focus = currentFocus
+            if (focus is android.widget.EditText) {
+                val rect = android.graphics.Rect()
+                focus.getGlobalVisibleRect(rect)
+                if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+                    focus.clearFocus()
+                    (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                        .hideSoftInputFromWindow(focus.windowToken, 0)
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 }

@@ -52,12 +52,23 @@ class ImportActivity : AppCompatActivity() {
     private var lastError: String? = null
     private var finished = false
 
+    private val startedFromSheet by lazy { intent.getStringExtra("importMethod") != null }
+
+    private class Pending(val uri: Uri, val isImage: Boolean, val name: String)
+    private val pending = mutableListOf<Pending>()
+    private val materialPhotoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) addPending(Pending(uri, true, displayName(uri) ?: "사진 ${pending.size + 1}"))
+    }
+    private val materialFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) addPending(Pending(uri, false, displayName(uri) ?: "파일 ${pending.size + 1}"))
+    }
+
     private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) startImage(uri)
+        if (uri != null) startImage(uri) else if (startedFromSheet) finish()
     }
     private val scanLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pages?.firstOrNull()?.imageUri
-        if (uri != null) startImage(uri)
+        if (uri != null) startImage(uri) else if (startedFromSheet) finish()
     }
 
     private val targetActivityId by lazy {
@@ -187,12 +198,13 @@ class ImportActivity : AppCompatActivity() {
         ScannerModuleInstaller.ensureInstalled(this, scanner)
         scanner.getStartScanIntent(this)
             .addOnSuccessListener { scanLauncher.launch(IntentSenderRequest.Builder(it).build()) }
-            .addOnFailureListener { toast("문서 스캐너를 열 수 없어요.") }
+            .addOnFailureListener { toast("문서 스캐너를 열 수 없어요."); if (startedFromSheet) finish() }
     }
 
     private fun goBack() {
         val state = viewModel.state.value
         when {
+            startedFromSheet && !showText -> finish()
             state.working || state.stage == 1 -> viewModel.back()
             showText -> {
                 showText = false
@@ -217,6 +229,10 @@ class ImportActivity : AppCompatActivity() {
             val text = it?.toString().orEmpty()
             if (viewModel.state.value.destination == Destination.NEW) viewModel.activityName(text) else viewModel.sourceTitle(text)
         }
+        binding.btnPickPhoto.setOnClickListener {
+            materialPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        binding.btnPickFile.setOnClickListener { materialFilePicker.launch(MATERIAL_FILE_TYPES) }
         binding.btnAddEvent.setOnClickListener { viewModel.add(ScheduleEvent(title = "")) }
         binding.btnStopRefining.setOnClickListener { viewModel.stopRefining() }
         binding.btnShowRaw.setOnClickListener {
@@ -258,13 +274,16 @@ class ImportActivity : AppCompatActivity() {
         binding.panelLoading.visibility = if (state.working) View.VISIBLE else View.GONE
         binding.panelReview.visibility = if (review) View.VISIBLE else View.GONE
         binding.panelText.visibility = if (!state.working && !review && showText) View.VISIBLE else View.GONE
-        binding.panelMethod.visibility = if (!state.working && !review && !showText) View.VISIBLE else View.GONE
+
+        binding.panelMethod.visibility = if (!state.working && !review && !showText && !startedFromSheet) View.VISIBLE else View.GONE
         binding.btnPrimary.visibility = if (state.working) View.GONE else View.VISIBLE
         binding.textProgress.text = state.progress.orEmpty()
 
         when {
             review -> {
-                binding.textHeader.text = "인식 결과"
+                binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "일정 추가"
+
+                binding.sectionMaterial.visibility = if (state.destination == Destination.STANDALONE) View.GONE else View.VISIBLE
                 binding.btnPrimary.text = if (state.destination == Destination.NEW) "활동 추가" else "일정 등록"
                 bindReview(state)
             }
@@ -434,7 +453,48 @@ class ImportActivity : AppCompatActivity() {
                 category = state.category,
             ))
         }
-        viewModel.save()
+        lifecycleScope.launch {
+            val extra = try {
+                if (state.destination == Destination.STANDALONE) emptyList()
+                else pending.map { buildMaterial(it.uri, it.isImage) }
+            } catch (e: Exception) {
+                return@launch toast("자료를 가져오지 못했어요.")
+            }
+            viewModel.save(extra)
+        }
+    }
+
+    private fun addPending(item: Pending) {
+        pending += item
+        showPending()
+    }
+
+    private fun showPending() {
+        val box = binding.layoutMaterials
+        box.removeAllViews()
+        val density = resources.displayMetrics.density
+        pending.forEach { item ->
+            val row = android.widget.LinearLayout(this).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * density).toInt(), 0, 0)
+                addView(android.widget.TextView(context).apply {
+                    text = (if (item.isImage) "사진 · " else "파일 · ") + item.name
+                    textSize = 13f
+                    setTextColor(android.graphics.Color.parseColor("#555555"))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                }, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(android.widget.TextView(context).apply {
+                    text = "✕"
+                    textSize = 16f
+                    setTextColor(android.graphics.Color.GRAY)
+                    setPadding((12 * density).toInt(), 0, 0, 0)
+                    contentDescription = "자료 빼기"
+                    setOnClickListener { pending.remove(item); showPending() }
+                })
+            }
+            box.addView(row)
+        }
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
