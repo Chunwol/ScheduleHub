@@ -81,23 +81,54 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
  * 등록 화면이 그 방식으로 바로 시작한다 (방식 고르는 단계를 건너뛴다).
  * activityId를 주면 그 활동에 일정을 붙이는 모드로 시작한다.
  */
-fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가", manualAsActivityForm: Boolean = false) {
-    // 활동 안에서 직접 입력은 그 활동에 일정 하나를 넣는 입력 화면으로 바로 간다
-    fun open(method: String) = if (method == "MANUAL" && activityId != 0L) {
-        startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
-    } else startActivity(
+fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가") {
+    fun open(method: String) = startActivity(
         Intent(this, ImportActivity::class.java)
             .putExtra("importMethod", method)
             .apply { if (activityId != 0L) putExtra("activityId", activityId) }
     )
-    showSheet(
-        title,
-        listOf(
-            SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
-            SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
-            SheetItem(R.drawable.self_ic, "직접 입력") {
-                if (manualAsActivityForm) startActivity(Intent(this, ActivityAddActivity::class.java)) else open("MANUAL")
-            },
-        ),
+    val items = mutableListOf(
+        SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
+        SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
+        SheetItem(R.drawable.self_ic, "직접 입력") {
+            // 활동 안에서는 그 활동의 일정 하나, 그 밖에서는 새 활동을 만든다
+            if (activityId != 0L) {
+                startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
+            } else startActivity(Intent(this, ActivityAddActivity::class.java))
+        },
     )
+    // 활동에 묶지 않는 일정 하나만 따로 등록하는 길
+    if (activityId == 0L) {
+        items += SheetItem(R.drawable.self_ic, "일정만 추가") {
+            startActivity(Intent(this, ScheduleEditActivity::class.java))
+        }
+    }
+    showSheet(title, items)
+}
+
+/** 카드를 꾹 눌렀을 때 뜨는 수정·삭제 모달. 삭제는 한 번 더 확인한다 */
+fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        .setTitle(title)
+        .setItems(arrayOf("수정", "삭제")) { _, which ->
+            if (which == 0) onEdit() else {
+                val confirm = androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("정말 삭제하시겠습니까?")
+                    .setMessage(deleteMessage)
+                    .setNegativeButton("취소", null)
+                    .setPositiveButton("삭제") { _, _ -> onDelete() }
+                    .create()
+                confirm.show()
+                confirm.window?.setBackgroundDrawable(GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 16f * resources.displayMetrics.density
+                })
+            }
+        }
+        .create()
+    dialog.show()
+    dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+        setColor(Color.WHITE)
+        cornerRadius = 16f * resources.displayMetrics.density
+    })
 }

@@ -16,6 +16,7 @@ import java.util.Locale
 class ActivityAdapter(
     private val onClick: (ActivitySummary) -> Unit
 ) : RecyclerView.Adapter<ActivityAdapter.ViewHolder>() {
+    var onLongClick: (ActivitySummary) -> Unit = {}
     private var list = listOf<ActivitySummary>()
     private var events = listOf<ScheduleEvent>()
     private val dateFormat = DateTimeFormatter.ofPattern(
@@ -101,6 +102,7 @@ class ActivityAdapter(
         binding.root.setOnClickListener {
             onClick(item)
         }
+        binding.root.setOnLongClickListener { onLongClick(item); true }
     }
     override fun getItemCount(): Int = list.size
     fun update(

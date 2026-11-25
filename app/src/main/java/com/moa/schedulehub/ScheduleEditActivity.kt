@@ -33,6 +33,8 @@ class ScheduleEditActivity : AppCompatActivity() {
     private var activityId = 0L
     private var existing: ScheduleEvent? = null
     private var filled = false
+    private var shownActivityIds: List<Long>? = null
+    private var activities = listOf<com.moa.schedulehub.core.model.ActivityFolder>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,8 +65,13 @@ class ScheduleEditActivity : AppCompatActivity() {
 
         binding.spinnerCategory.adapter = categoryAdapter
 
-        if (activityId != 0L) {
-            binding.spinnerCategory.isEnabled = false
+        binding.spinnerActivity.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                activityId = activities.getOrNull(position - 1)?.id ?: 0L
+                applyActivityLock()
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
 
         // 시작 날짜 선택
@@ -120,24 +127,10 @@ class ScheduleEditActivity : AppCompatActivity() {
                             existing = event
                             fill(event)
                             activityId = event.activityId ?: activityId
+                            selectActivity()
                         }
                     }
-
-                    // 세부 일정에 상위 활동의 카테고리 적용
-                    if (activityId != 0L) {
-                        binding.spinnerCategory.isEnabled = false
-
-                        val activity = state.workspace.activities
-                            .firstOrNull { it.id == activityId }
-
-                        if (activity != null) {
-                            binding.spinnerCategory.setSelection(
-                                activity.category.ordinal + 1
-                            )
-                        }
-                    } else {
-                        binding.spinnerCategory.isEnabled = true
-                    }
+                    bindActivitySpinner(state.workspace.activities)
                 }
             }
         }
@@ -273,6 +266,34 @@ class ScheduleEditActivity : AppCompatActivity() {
     }
 
     // 입력값을 확인하고 일정 등록 또는 수정
+    /** 활동 목록이 바뀔 때만 "활동 없음 + 활동들"로 다시 채운다 */
+    private fun bindActivitySpinner(list: List<com.moa.schedulehub.core.model.ActivityFolder>) {
+        val ids = list.map { it.id }
+        if (ids == shownActivityIds) return
+        shownActivityIds = ids
+        activities = list
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, listOf("활동 없음") + list.map { it.title })
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        binding.spinnerActivity.adapter = adapter
+        selectActivity()
+    }
+
+    private fun selectActivity() {
+        binding.spinnerActivity.setSelection(activities.indexOfFirst { it.id == activityId } + 1)
+        applyActivityLock()
+    }
+
+    /** 활동을 고르면 카테고리는 그 활동 것으로 고정하고, 활동이 없으면 직접 고른다 */
+    private fun applyActivityLock() {
+        val activity = activities.firstOrNull { it.id == activityId }
+        if (activity != null) {
+            binding.spinnerCategory.isEnabled = false
+            binding.spinnerCategory.setSelection(activity.category.ordinal + 1)
+        } else {
+            binding.spinnerCategory.isEnabled = true
+        }
+    }
+
     private fun save() = with(binding) {
         val title = editTitle.text.toString().trim()
         val startDate = parseDate(editStart.text.toString())
@@ -341,11 +362,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         // 입력한 정보로 일정 데이터 생성
         val event = base.copy(
             title = title,
-            activityId = if (activityId != 0L) {
-                activityId
-            } else {
-                base.activityId
-            },
+            activityId = activityId.takeIf { it != 0L },
             startAt = startDate.atTime(
                 startTime ?: LocalTime.MIDNIGHT
             ),

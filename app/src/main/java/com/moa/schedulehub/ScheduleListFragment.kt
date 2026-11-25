@@ -90,6 +90,23 @@ class ScheduleListFragment : Fragment() {
         binding.recyclerSchedule.layoutManager =
             LinearLayoutManager(requireContext())
 
+        adapter.onItemLongClick = { event ->
+            requireContext().showItemMenu(
+                event.title, "이 일정이 삭제되며 되돌릴 수 없습니다.",
+                onEdit = {
+                    startActivity(
+                        Intent(requireContext(), ScheduleEditActivity::class.java)
+                            .putExtra(ReminderContract.EXTRA_EVENT_ID, event.id)
+                    )
+                },
+                onDelete = {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val error = viewModel.runWrite { deleteEvent(event.id) }
+                        Toast.makeText(requireContext(), error ?: "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
         binding.recyclerSchedule.adapter = adapter
 
         // 카테고리 목록을 Spinner에 표시
