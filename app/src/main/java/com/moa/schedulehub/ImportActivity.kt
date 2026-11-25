@@ -293,7 +293,14 @@ class ImportActivity : AppCompatActivity() {
             review -> {
                 binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "단일 일정 추가"
 
-                binding.sectionMaterial.visibility = if (state.destination == Destination.STANDALONE) View.GONE else View.VISIBLE
+                binding.sectionMaterial.visibility = if (state.destination == Destination.STANDALONE || singleMode) View.GONE else View.VISIBLE
+                binding.labelTitle.visibility = if (singleMode) View.GONE else View.VISIBLE
+                binding.editTitle.visibility = if (singleMode) View.GONE else View.VISIBLE
+
+                val first = state.rows.firstOrNull()
+                if (singleMode && first != null && first.event.title.isBlank() && state.title.isNotBlank()) {
+                    viewModel.revise(0, first.event.copy(title = state.title))
+                }
                 binding.btnPrimary.text = if (state.destination == Destination.NEW) "활동 추가" else "일정 등록"
                 bindReview(state)
             }
@@ -366,6 +373,8 @@ class ImportActivity : AppCompatActivity() {
         binding.hintEvents.visibility = if (single) View.GONE else View.VISIBLE
 
         if (single) state.rows.forEachIndexed { index, row -> if (index > 0 && row.selected) viewModel.select(index) }
+
+        if (single && state.rows.firstOrNull()?.selected == false) viewModel.select(0)
         binding.btnAddEvent.visibility = if (single && state.rows.isNotEmpty()) View.GONE else View.VISIBLE
         if (state.rows != shownRows) {
             shownRows = state.rows
