@@ -153,7 +153,7 @@ class ActivityDetailActivity : AppCompatActivity() {
 
         // 현재 활동 안에 일정 추가: 문서 촬영·사진 선택(자동 인식) 또는 직접 입력
         binding.btnAddSchedule.setOnClickListener {
-            showSourceAddSheet(activityId, "일정 추가")
+            showAddSheet(activityId)
         }
         binding.btnAddSource.setOnClickListener {
             showSourceDialog()

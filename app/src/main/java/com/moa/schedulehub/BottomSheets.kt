@@ -77,33 +77,39 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
 }
 
 /**
- * 캘린더·일정 탭의 + 버튼. 문서 촬영, 사진 선택, 직접 입력 중 하나를 고르면
- * 등록 화면이 그 방식으로 바로 시작한다 (방식 고르는 단계를 건너뛴다).
- * activityId를 주면 그 활동에 일정을 붙이는 모드로 시작한다.
+ * + 버튼. 먼저 활동을 만들지 단일 일정을 넣을지 고르고, 이어서 문서 촬영·사진 선택·직접 입력을 고른다.
+ * activityId를 주면 그 활동 안의 단일 일정 추가로 바로 방식 선택부터 시작한다.
  */
-fun Context.showSourceAddSheet(activityId: Long = 0L, title: String = "활동 추가") {
+fun Context.showAddSheet(activityId: Long = 0L) {
+    if (activityId != 0L) return showMethodSheet(activityId, standalone = false)
+    showSheet(
+        "추가",
+        listOf(
+            SheetItem(R.drawable.nav_activity, "활동 추가") { showMethodSheet(0L, standalone = false) },
+            SheetItem(R.drawable.nav_schedule, "단일 일정 추가") { showMethodSheet(0L, standalone = true) },
+        ),
+    )
+}
+
+private fun Context.showMethodSheet(activityId: Long, standalone: Boolean) {
+    val single = standalone || activityId != 0L
     fun open(method: String) = startActivity(
         Intent(this, ImportActivity::class.java)
             .putExtra("importMethod", method)
+            .putExtra("standalone", standalone)
             .apply { if (activityId != 0L) putExtra("activityId", activityId) }
     )
-    val items = mutableListOf(
-        SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
-        SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
-        SheetItem(R.drawable.self_ic, "직접 입력") {
-            // 활동 안에서는 그 활동의 일정 하나, 그 밖에서는 새 활동을 만든다
-            if (activityId != 0L) {
-                startActivity(Intent(this, ScheduleEditActivity::class.java).putExtra("activityId", activityId))
-            } else startActivity(Intent(this, ActivityAddActivity::class.java))
-        },
+    showSheet(
+        if (single) "단일 일정 추가" else "활동 추가",
+        listOf(
+            SheetItem(R.drawable.camera_ic, "문서 촬영") { open("CAMERA") },
+            SheetItem(R.drawable.photo_icon, "사진 선택") { open("ALBUM") },
+            SheetItem(R.drawable.self_ic, "직접 입력") {
+                val target = if (single) ScheduleEditActivity::class.java else ActivityAddActivity::class.java
+                startActivity(Intent(this, target).apply { if (activityId != 0L) putExtra("activityId", activityId) })
+            },
+        ),
     )
-    // 활동에 묶지 않는 일정 하나만 따로 등록하는 길
-    if (activityId == 0L) {
-        items += SheetItem(R.drawable.self_ic, "일정만 추가") {
-            startActivity(Intent(this, ScheduleEditActivity::class.java))
-        }
-    }
-    showSheet(title, items)
 }
 
 /** 카드를 꾹 눌렀을 때 뜨는 수정·삭제 모달. 삭제는 한 번 더 확인한다 */

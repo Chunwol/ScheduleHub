@@ -81,6 +81,8 @@ class ImportActivity : AppCompatActivity() {
         intent.getLongExtra("activityId", 0L)
     }
     private var targetApplied = false
+    // 단일 일정 추가로 들어왔으면 활동 없이 일정만 저장한다
+    private val standaloneMode by lazy { intent.getBooleanExtra("standalone", false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -278,6 +280,12 @@ class ImportActivity : AppCompatActivity() {
             }
         }
 
+        if (!targetApplied && standaloneMode) {
+            targetApplied = true
+            binding.radioStandalone.isChecked = true
+            viewModel.destination(Destination.STANDALONE)
+        }
+
         val review = !state.working && state.stage == 1
         binding.panelLoading.visibility = if (state.working) View.VISIBLE else View.GONE
         binding.panelReview.visibility = if (review) View.VISIBLE else View.GONE
@@ -289,7 +297,7 @@ class ImportActivity : AppCompatActivity() {
 
         when {
             review -> {
-                binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "일정 추가"
+                binding.textHeader.text = if (state.destination == Destination.NEW && targetActivityId == 0L) "활동 추가" else "단일 일정 추가"
                 // 활동이 정해지지 않은 단독 일정에는 붙일 곳이 없어 자료 칸을 숨긴다
                 binding.sectionMaterial.visibility = if (state.destination == Destination.STANDALONE) View.GONE else View.VISIBLE
                 binding.btnPrimary.text = if (state.destination == Destination.NEW) "활동 추가" else "일정 등록"

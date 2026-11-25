@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
 
         // 모든 탭 공통 활동 추가 시트. 활동 탭의 직접 입력은 자료 첨부가 되는 활동 등록 화면으로 간다
         binding.fabAdd.setOnClickListener {
-            showSourceAddSheet()
+            showAddSheet()
         }
 
         // 상단 검색 버튼: 일정·활동 탭의 검색창을 열고 닫는다

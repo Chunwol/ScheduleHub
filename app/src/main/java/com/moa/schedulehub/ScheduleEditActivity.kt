@@ -49,6 +49,8 @@ class ScheduleEditActivity : AppCompatActivity() {
         )
         activityId = intent.getLongExtra("activityId", 0L)
 
+        if (eventId == 0L) binding.textHeader.text = "단일 일정 추가"
+
         binding.btnBack.setOnClickListener {
             finish()
         }
