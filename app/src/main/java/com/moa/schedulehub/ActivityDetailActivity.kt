@@ -14,12 +14,9 @@ import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -32,6 +29,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.moa.schedulehub.core.model.ActivityDetail
 import com.moa.schedulehub.core.model.ActivityStatus
 import com.moa.schedulehub.core.model.Category
+import com.moa.schedulehub.core.model.EventStatus
 import com.moa.schedulehub.core.model.activityDetail
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.ActivityActivityDetailBinding
@@ -121,6 +119,9 @@ class ActivityDetailActivity : AppCompatActivity() {
             showCategoryDialog()
         }
 
+        binding.toggleActive.setOnClickListener { requestStatus(ActivityStatus.ACTIVE) }
+        binding.toggleDone.setOnClickListener { requestStatus(ActivityStatus.COMPLETED) }
+
         listOf("일정", "상세 정보", "자료").forEach { title ->
             binding.activityDetailTabLayout.addTab(binding.activityDetailTabLayout.newTab().setText(title))
         }
@@ -196,7 +197,7 @@ class ActivityDetailActivity : AppCompatActivity() {
 
         binding.textTitle.text = activity.title
         binding.textCategory.text = activity.category.label
-        binding.textStatus.text = activity.status.label
+        showStatus(activity.status)
 
         binding.textPlace.text =
             activity.place?.takeIf { it.isNotBlank() }
@@ -266,185 +267,14 @@ class ActivityDetailActivity : AppCompatActivity() {
         showPopupMenu(
             binding.btnMenu,
             listOf(
-                MenuRow("진행 상태 변경", android.R.drawable.ic_media_play) { showStatusDialog() },
                 MenuRow("삭제", android.R.drawable.ic_menu_delete, red) { showDeleteDialog() },
             )
         )
     }
-    private fun showStatusDialog() {
-        val activity = viewModel.state.value.workspace.activities
-            .firstOrNull { it.id == activityId }
-            ?: return
-
-        val dialog = Dialog(this)
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(22))
-            background = rounded(Color.WHITE, 24)
-        }
-
-        val handle = View(this).apply {
-            background = rounded(
-                Color.rgb(180, 180, 180),
-                4
-            )
-        }
-
-        content.addView(
-            handle,
-            LinearLayout.LayoutParams(
-                dp(40),
-                dp(4)
-            ).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = dp(24)
-            }
-        )
-
-        val title = TextView(this).apply {
-            text = "진행 상태 변경"
-            textSize = 18f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.BLACK)
-        }
-
-        content.addView(
-            title,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(18)
-            }
-        )
-
-        val group = RadioGroup(this).apply {
-            orientation = RadioGroup.VERTICAL
-        }
-
-        val activeButton = RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "진행중"
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(dp(14), 0, dp(14), 0)
-            buttonTintList = ColorStateList.valueOf(blue)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            textDirection = View.TEXT_DIRECTION_LTR
-            background = rounded(
-                Color.rgb(248, 248, 248),
-                8,
-                Color.rgb(225, 225, 225)
-            )
-        }
-
-        val completedButton = RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "진행 완료"
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(dp(14), 0, dp(14), 0)
-            buttonTintList = ColorStateList.valueOf(blue)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            textDirection = View.TEXT_DIRECTION_LTR
-            background = rounded(
-                Color.WHITE,
-                8,
-                Color.rgb(225, 225, 225)
-            )
-        }
-
-        group.addView(
-            activeButton,
-            RadioGroup.LayoutParams(
-                RadioGroup.LayoutParams.MATCH_PARENT,
-                dp(52)
-            ).apply {
-                bottomMargin = dp(8)
-            }
-        )
-
-        group.addView(
-            completedButton,
-            RadioGroup.LayoutParams(
-                RadioGroup.LayoutParams.MATCH_PARENT,
-                dp(52)
-            )
-        )
-
-        group.check(
-            if (activity.status == ActivityStatus.ACTIVE) {
-                activeButton.id
-            } else {
-                completedButton.id
-            }
-        )
-
-        content.addView(group)
-
-        val changeButton = Button(this).apply {
-            text = "변경"
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(blue)
-        }
-
-        content.addView(
-            changeButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(48)
-            ).apply {
-                topMargin = dp(20)
-            }
-        )
-
-        changeButton.setOnClickListener {
-            val status =
-                if (group.checkedRadioButtonId == activeButton.id) {
-                    ActivityStatus.ACTIVE
-                } else {
-                    ActivityStatus.COMPLETED
-                }
-
-            dialog.dismiss()
-
-            if (status != activity.status) {
-                confirmStatus(status)
-            }
-        }
-
-        showBottomDialog(dialog, content)
-    }
-
-    private fun showBottomDialog(
-        dialog: Dialog,
-        content: View
-    ) {
-        dialog.setContentView(content)
-        dialog.show()
-
-        dialog.window?.apply {
-            setBackgroundDrawable(
-                ColorDrawable(Color.TRANSPARENT)
-            )
-            setGravity(Gravity.BOTTOM)
-            setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply {
-                dimAmount = 0.65f
-            }
-        }
-    }
-
     private fun showConfirmDialog(
         title: String,
         message: String,
+        confirmLabel: String,
         confirmColor: Int,
         onConfirm: () -> Unit
     ) {
@@ -452,7 +282,9 @@ class ActivityDetailActivity : AppCompatActivity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(Color.WHITE, 10)
+            background = rounded(Color.WHITE, 14)
+            // 아래쪽 버튼이 카드의 둥근 모서리 밖으로 삐져나오지 않게 한다
+            clipToOutline = true
         }
 
         val titleView = TextView(this).apply {
@@ -495,7 +327,7 @@ class ActivityDetailActivity : AppCompatActivity() {
         }
 
         val confirm = TextView(this).apply {
-            text = "확인"
+            text = confirmLabel
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -551,31 +383,57 @@ class ActivityDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmStatus(status: ActivityStatus) {
-        val title =
-            if (status == ActivityStatus.COMPLETED) {
-                "완료 상태로 변경하시겠습니까?"
-            } else {
-                "진행 중 상태로 변경하시겠습니까?"
-            }
+    /** 진행 중 | 완료 토글 표시. 지금 상태 쪽 칸만 색을 갖는다 */
+    private fun showStatus(status: ActivityStatus) {
+        val done = status == ActivityStatus.COMPLETED
+        styleSegment(binding.toggleActive, !done, R.color.state_ongoing, R.color.state_ongoing_bg)
+        styleSegment(binding.toggleDone, done, R.color.state_completed, R.color.state_completed_bg)
+    }
 
-        val message =
-            if (status == ActivityStatus.COMPLETED) {
-                "모든 일정도 완료 상태로 변경되며\n완료 화면으로 활동이 이동합니다."
-            } else {
-                "활동이 다시 진행 중 상태로 변경됩니다."
-            }
-
-        showConfirmDialog(
-            title,
-            message,
-            blue
-        ) {
-            //ViewModel 통한 상태 저장
-            viewModel.setActivityStatus(activityId, status)
+    private fun styleSegment(view: TextView, selected: Boolean, textColor: Int, backgroundColor: Int) {
+        if (selected) {
+            view.setTextColor(getColor(textColor))
+            view.background = rounded(getColor(backgroundColor), 14)
+        } else {
+            view.setTextColor(Color.rgb(138, 148, 160))
+            view.background = null
         }
     }
 
+    /** 토글을 눌렀을 때. 완료로 바꾸는데 안 끝난 일정이 있으면 전체 완료할지 한 번 묻는다 */
+    private fun requestStatus(target: ActivityStatus) {
+        val detail = viewModel.state.value.workspace.activityDetail(activityId) ?: return
+        if (detail.activity.status == target) return
+
+        val open = detail.events.count { it.status != EventStatus.COMPLETED }
+        if (target == ActivityStatus.COMPLETED && open > 0) {
+            showConfirmDialog(
+                "아직 완료하지 않은 일정이 ${open}개 있어요",
+                "모두 완료 처리하고\n활동을 완료할까요?",
+                "전체 완료",
+                blue
+            ) { changeStatus(target) }
+        } else {
+            changeStatus(target)
+        }
+    }
+
+    private fun changeStatus(target: ActivityStatus) {
+        // 진행 중으로 되돌려도 하위 일정은 완료로 남는다. 그 사실을 알려 준다
+        val keepsDone = target == ActivityStatus.ACTIVE &&
+            viewModel.state.value.workspace.activityDetail(activityId)
+                ?.events?.any { it.status == EventStatus.COMPLETED } == true
+
+        lifecycleScope.launch {
+            val error = viewModel.runWrite { setActivityStatus(activityId, target) }
+            val message = error ?: when {
+                target == ActivityStatus.COMPLETED -> "활동을 완료했어요."
+                keepsDone -> "진행 중으로 바꿨어요. 일정은 완료 상태로 남아 있어요."
+                else -> "진행 중으로 바꿨어요."
+            }
+            Toast.makeText(this@ActivityDetailActivity, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     private fun showDeleteDialog() {
         showDeleteConfirm("이 활동에 포함된 모든 일정과 자료가 함께 삭제되며 되돌릴 수 없습니다.") {
@@ -644,6 +502,7 @@ class ActivityDetailActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .setNegativeButton("취소", null)
-            .show()
+            .create()
+            .showRounded()
     }
 }

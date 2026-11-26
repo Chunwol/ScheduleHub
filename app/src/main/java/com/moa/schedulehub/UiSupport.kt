@@ -12,7 +12,14 @@ import android.graphics.Color
 import com.moa.schedulehub.core.model.Category
 import java.time.LocalTime
 import java.util.Locale
+import android.graphics.Rect
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
@@ -21,7 +28,7 @@ import com.moa.schedulehub.core.data.createWorkspaceRepository
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -40,10 +47,11 @@ class WorkspaceFactory(private val app: Application) : ViewModelProvider.Factory
  * 저장·삭제를 요청하고 끝날 때까지 기다린다. 성공하면 null, 실패하면 오류 문구를 돌려준다.
  * 화면을 바로 닫으면 ViewModel 이 정리되면서 저장이 취소될 수 있어서 끝난 뒤에 닫는다.
  */
-suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Unit): String? {
+suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Job): String? {
     clearError()
-    action()
-    return state.first { !it.saving }.error
+    // 저장 중 표시(saving)가 켜지기 전에 먼저 읽으면 끝난 줄 알고 화면을 닫아 저장이 취소되므로, 작업 자체가 끝나길 기다린다
+    action().join()
+    return state.value.error
 }
 
 fun ScheduleEvent.dateText(): String = startAt?.format(DATE_FORMAT).orEmpty()
@@ -111,6 +119,53 @@ fun Activity.padForSystemBars() {
         val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
         v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
         insets
+    }
+}
+
+/** 키보드를 내리고 입력칸의 커서도 푼다 */
+fun View.hideKeyboard() {
+    clearFocus()
+    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+        .hideSoftInputFromWindow(windowToken, 0)
+}
+
+/**
+ * 입력칸 바깥을 누르면 키보드를 내린다. 입력칸이 있는 모든 화면이 같게 움직이도록 각 Activity 의
+ * dispatchTouchEvent 에서 부른다. 다른 입력칸을 누른 경우는 그 칸이 포커스를 이어받으니 내리지 않는다
+ * (키보드가 내려갔다 올라오며 깜박이지 않게).
+ */
+fun Activity.hideKeyboardOnOutsideTouch(ev: MotionEvent) {
+    if (ev.action != MotionEvent.ACTION_DOWN) return
+    val focus = currentFocus as? EditText ?: return
+    val x = ev.rawX.toInt()
+    val y = ev.rawY.toInt()
+    if (focus.containsPoint(x, y) || window.decorView.hasEditTextAt(x, y)) return
+    focus.hideKeyboard()
+}
+
+private fun View.containsPoint(x: Int, y: Int): Boolean {
+    val rect = Rect()
+    return getGlobalVisibleRect(rect) && rect.contains(x, y)
+}
+
+private fun View.hasEditTextAt(x: Int, y: Int): Boolean {
+    if (visibility != View.VISIBLE) return false
+    if (this is EditText) return containsPoint(x, y)
+    if (this !is ViewGroup) return false
+    for (i in 0 until childCount) if (getChildAt(i).hasEditTextAt(x, y)) return true
+    return false
+}
+
+/** 키보드의 검색·완료·엔터를 누르면 키보드를 내린다 */
+fun EditText.hideKeyboardOnSearch() {
+    setOnEditorActionListener { v, actionId, event ->
+        val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+        if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE || enter) {
+            v.hideKeyboard()
+            true
+        } else {
+            false
+        }
     }
 }
 

@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -18,13 +19,31 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
-/** 하단에서 올라오는 선택 시트의 한 줄. desc 가 있으면 이름 아래에 작은 설명을 붙인다 */
-class SheetItem(val icon: Int, val label: String, val desc: String? = null, val onClick: () -> Unit)
+private val DANGER_RED = Color.rgb(227, 78, 78)
+
+/**
+ * 하단에서 올라오는 선택 시트의 한 줄. desc 가 있으면 이름 아래에 작은 설명을 붙인다.
+ * tint 를 주면 아이콘을 그 색으로 칠해 옅은 원 안에 넣고, danger 는 삭제처럼 조심할 줄을 빨갛게 보인다.
+ */
+class SheetItem(
+    val icon: Int,
+    val label: String,
+    val desc: String? = null,
+    val tint: Int? = null,
+    val danger: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /**
  * 제목과 카드형 선택지를 가진 하단 시트. 카드를 누르면 시트가 닫히고 바로 동작이 실행된다.
+ * caption 은 제목 위의 작은 글씨, showCancel 은 맨 아래 "취소" 버튼이다.
  */
-fun Context.showSheet(title: String, items: List<SheetItem>) {
+fun Context.showSheet(
+    title: String,
+    items: List<SheetItem>,
+    caption: String? = null,
+    showCancel: Boolean = false,
+) {
     val dialog = BottomSheetDialog(this)
     val density = resources.displayMetrics.density
     fun dp(v: Int) = (v * density).toInt()
@@ -48,9 +67,18 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(24)
             })
+        if (caption != null) {
+            addView(TextView(context).apply {
+                text = caption
+                textSize = 12f
+                setTextColor(Color.rgb(136, 136, 136))
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(4) })
+        }
         addView(TextView(context).apply {
             text = title
             textSize = 18f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.BLACK)
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(18) })
@@ -63,15 +91,29 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 isFocusable = true
                 minimumHeight = dp(52)
                 setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = shape(Color.WHITE, 8, line)
-                addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                background = shape(Color.WHITE, 8, if (item.danger) Color.rgb(246, 208, 208) else line)
+                val iconColor = if (item.danger) DANGER_RED else item.tint
+                if (iconColor != null) {
+                    // 색을 입힌 아이콘은 같은 색의 옅은 원 안에 넣는다
+                    addView(ImageView(context).apply {
+                        setImageResource(item.icon)
+                        imageTintList = ColorStateList.valueOf(iconColor)
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(Color.argb(28, Color.red(iconColor), Color.green(iconColor), Color.blue(iconColor)))
+                        }
+                    }, LinearLayout.LayoutParams(dp(36), dp(36)))
+                } else {
+                    addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                }
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), 0, 0, 0)
                     addView(TextView(context).apply {
                         text = item.label
                         textSize = 14f
-                        setTextColor(Color.DKGRAY)
+                        setTextColor(if (item.danger) DANGER_RED else Color.DKGRAY)
                     })
                     if (item.desc != null) {
                         addView(TextView(context).apply {
@@ -83,6 +125,19 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 setOnClickListener { dialog.dismiss(); item.onClick() }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i < items.lastIndex) bottomMargin = dp(8) })
+        }
+
+        if (showCancel) {
+            addView(TextView(context).apply {
+                text = "취소"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(Color.DKGRAY)
+                background = shape(Color.rgb(243, 245, 247), 12)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dialog.dismiss() }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(14) })
         }
     }
     dialog.setContentView(box)
@@ -151,15 +206,35 @@ fun Context.showDeleteConfirm(message: String, onConfirm: () -> Unit) {
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(227, 78, 78))
 }
 
-/** 카드를 꾹 눌렀을 때 뜨는 수정·삭제 모달. 삭제는 한 번 더 확인한다 */
-fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog.Builder(this)
-        .setTitle(title)
-        .setItems(arrayOf("수정", "삭제")) { _, which ->
-            if (which == 0) onEdit() else showDeleteConfirm(deleteMessage, onDelete)
-        }
-        .create()
-        .showRounded()
+/**
+ * 카드를 꾹 눌렀을 때 뜨는 수정·삭제 시트. 무엇을 누른 건지(일정/활동)와 각 동작이 하는 일을 보여 주고,
+ * 삭제는 한 번 더 확인한다. kind 는 "일정" 또는 "활동"
+ */
+fun Context.showItemMenu(
+    title: String,
+    deleteMessage: String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    kind: String = "일정",
+) {
+    val isActivity = kind == "활동"
+    showSheet(
+        title,
+        listOf(
+            SheetItem(
+                R.drawable.ic_edit_pen, "$kind 수정",
+                if (isActivity) "이름·분류·장소·메모를 고쳐요" else "제목·날짜·장소·메모를 고쳐요",
+                tint = Color.rgb(57, 125, 167),
+            ) { onEdit() },
+            SheetItem(
+                R.drawable.ic_trash, "$kind 삭제",
+                if (isActivity) "포함된 일정과 자료도 함께 삭제돼요" else "삭제하면 되돌릴 수 없어요",
+                danger = true,
+            ) { showDeleteConfirm(deleteMessage, onDelete) },
+        ),
+        caption = "선택한 $kind",
+        showCancel = true,
+    )
 }
 
 /** ⋮ 메뉴의 한 줄 */

@@ -214,18 +214,7 @@ class MainActivity : AppCompatActivity() {
 
     // 입력창 바깥을 누르면 키보드를 내리고 포커스를 푼다
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
-            val focus = currentFocus
-            if (focus is android.widget.EditText) {
-                val rect = android.graphics.Rect()
-                focus.getGlobalVisibleRect(rect)
-                if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
-                    focus.clearFocus()
-                    (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
-                        .hideSoftInputFromWindow(focus.windowToken, 0)
-                }
-            }
-        }
+        hideKeyboardOnOutsideTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
 }

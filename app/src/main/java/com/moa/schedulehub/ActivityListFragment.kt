@@ -81,7 +81,8 @@ class ActivityListFragment : Fragment() {
                             .putExtra("activityId", item.activity.id)
                     )
                 },
-                onDelete = { viewModel.deleteActivity(item.activity.id) }
+                onDelete = { viewModel.deleteActivity(item.activity.id) },
+                kind = "활동",
             )
         }
         binding.recyclerActivity.adapter = adapter
@@ -99,6 +100,7 @@ class ActivityListFragment : Fragment() {
         }
 
         // 검색어가 변경되면 활동 목록 갱신
+        binding.editSearch.hideKeyboardOnSearch()
         binding.editSearch.addTextChangedListener(
             object : TextWatcher {
                 override fun beforeTextChanged(
@@ -126,9 +128,14 @@ class ActivityListFragment : Fragment() {
             "activitySearch",
             viewLifecycleOwner
         ) { _, _ ->
-            val show = binding.editSearch.visibility == View.GONE
-            binding.editSearch.visibility = if (show) View.VISIBLE else View.GONE
-            if (show) binding.editSearch.focusAndShowKeyboard() else binding.editSearch.setText("")
+            val show = binding.searchBar.visibility == View.GONE
+            binding.searchBar.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) {
+                binding.editSearch.focusAndShowKeyboard()
+            } else {
+                binding.editSearch.setText("")
+                binding.editSearch.hideKeyboard()
+            }
         }
 
         // ViewModel 데이터가 변경되면 활동 목록 갱신

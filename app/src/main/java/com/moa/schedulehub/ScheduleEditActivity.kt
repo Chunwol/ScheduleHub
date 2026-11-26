@@ -1,6 +1,6 @@
 package com.moa.schedulehub
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -25,6 +25,12 @@ import java.util.Calendar
 
 // 일정 등록 및 수정 화면
 class ScheduleEditActivity : AppCompatActivity() {
+
+    // 입력칸 바깥을 누르면 키보드를 내린다
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
     private lateinit var binding: ActivityScheduleEditBinding
     private val viewModel by viewModels<WorkspaceViewModel> {
         WorkspaceFactory(application)
@@ -206,6 +212,11 @@ class ScheduleEditActivity : AppCompatActivity() {
 
         picker.calendarPicker.date = calendar.timeInMillis
 
+        // 사용자가 직접 고른 값만 확인 때 입력칸에 반영한다. 날짜와 시간을 둘 다 골랐는데
+        // 지금 보이는 쪽(라디오)만 저장되어 나머지가 사라지는 일이 없게 한다
+        var dateTouched = false
+        var timeTouched = false
+
         // 달력에서 선택한 날짜 저장
         picker.calendarPicker.setOnDateChangeListener {
                 _, year, month, day ->
@@ -215,6 +226,7 @@ class ScheduleEditActivity : AppCompatActivity() {
                 month + 1,
                 day
             )
+            dateTouched = true
         }
 
         val selectedTime =
@@ -223,6 +235,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         picker.timePicker.setIs24HourView(true)
         picker.timePicker.hour = selectedTime.hour
         picker.timePicker.minute = selectedTime.minute
+        picker.timePicker.setOnTimeChangedListener { _, _, _ -> timeTouched = true }
 
         // 라디오버튼으로 날짜와 시간 선택기 전환
         picker.radioPicker.setOnCheckedChangeListener {
@@ -250,23 +263,18 @@ class ScheduleEditActivity : AppCompatActivity() {
             .setPositiveButton("확인") { _, _ ->
                 dirty = true
 
-                if (picker.radioTime.isChecked) {
-
-                    // 선택한 시간 입력창에 반영
+                // 시간 칸에서 연 경우는 시간을, 날짜 칸에서 연 경우는 날짜를 기본으로 넣고,
+                // 반대쪽은 사용자가 직접 골랐거나 그 화면을 보고 확인했을 때만 넣는다
+                if (showTime || timeTouched || picker.radioTime.isChecked) {
                     val time = LocalTime.of(
                         picker.timePicker.hour,
                         picker.timePicker.minute
                     )
+                    timeInput.setText(time.format(TIME_FORMAT))
+                }
 
-                    timeInput.setText(
-                        time.format(TIME_FORMAT)
-                    )
-
-                } else {
-
-                    // 선택한 날짜 입력창에 반영
+                if (!showTime || dateTouched) {
                     val date = selectedDate.format(DATE_FORMAT)
-
                     dateInput.setText(date)
 
                     // 시작일 선택 시 editDate도 갱신
@@ -275,7 +283,8 @@ class ScheduleEditActivity : AppCompatActivity() {
                     }
                 }
             }
-            .show()
+            .create()
+            .showRounded()
     }
 
     // 입력값을 확인하고 일정 등록 또는 수정
@@ -310,9 +319,10 @@ class ScheduleEditActivity : AppCompatActivity() {
     private fun save() = with(binding) {
         val title = editTitle.text.toString().trim()
         val startDate = parseDate(editStart.text.toString())
-        val endDate = parseDate(editEnd.text.toString())
         val startTime = parseTime(editStartTime.text.toString())
         val endTime = parseTime(editEndTime.text.toString())
+        // 종료 시간만 적었으면 종료일은 시작일과 같은 날로 본다 (그냥 두면 적은 시간이 저장되지 않고 사라진다)
+        val endDate = parseDate(editEnd.text.toString()) ?: startDate.takeIf { endTime != null }
 
         // 세부 일정은 상위 활동의 카테고리 사용
         val activity = if (activityId != 0L) {

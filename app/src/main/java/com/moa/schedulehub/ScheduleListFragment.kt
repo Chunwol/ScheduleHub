@@ -201,40 +201,15 @@ class ScheduleListFragment : Fragment() {
         parentFragmentManager.setFragmentResultListener("scheduleSearch", viewLifecycleOwner) { _, _ ->
             val show = binding.searchBar.visibility == View.GONE
             binding.searchBar.visibility = if (show) View.VISIBLE else View.GONE
-            if (show) binding.editSearch.focusAndShowKeyboard() else binding.editSearch.setText("")
-        }
-
-        binding.editSearch.setOnEditorActionListener {
-                v, actionId, event ->
-
-            val enter =
-                event?.keyCode ==
-                        android.view.KeyEvent.KEYCODE_ENTER &&
-                        event.action ==
-                        android.view.KeyEvent.ACTION_DOWN
-
-            if (
-                actionId ==
-                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
-                actionId ==
-                android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
-                enter
-            ) {
-                v.clearFocus()
-
-                (
-                        requireContext().getSystemService(
-                            android.content.Context.INPUT_METHOD_SERVICE
-                        ) as android.view.inputmethod.InputMethodManager
-                        ).hideSoftInputFromWindow(
-                        v.windowToken,
-                        0
-                    )
-                true
+            if (show) {
+                binding.editSearch.focusAndShowKeyboard()
             } else {
-                false
+                binding.editSearch.setText("")
+                binding.editSearch.hideKeyboard()
             }
         }
+
+        binding.editSearch.hideKeyboardOnSearch()
         binding.editSearch.addTextChangedListener(
             object : TextWatcher {
 

@@ -21,6 +21,12 @@ import kotlinx.coroutines.launch
  */
 class ActivityAddActivity : AppCompatActivity() {
 
+    // 입력칸 바깥을 누르면 키보드를 내린다
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     private lateinit var binding: ActivityActivityAddBinding
 
     // 활동 데이터를 관리하는 ViewModel 생성

@@ -7,6 +7,12 @@ import com.moa.schedulehub.databinding.ActivityAiSettingsBinding
 
 /** 로컬/클라우드 선택과 OpenRouter 키·모델을 저장하는 간단한 설정 화면 */
 class AiSettingsActivity : AppCompatActivity() {
+
+    // 입력칸 바깥을 누르면 키보드를 내린다
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
     private lateinit var binding: ActivityAiSettingsBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
