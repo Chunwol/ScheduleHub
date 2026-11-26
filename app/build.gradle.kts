@@ -27,10 +27,10 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = "11" }
     buildFeatures { viewBinding = true }
     sourceSets["main"].assets.srcDirs(rootProject.file("bundled-model"), rootProject.file("bundled-ocr"))
     androidResources { noCompress += listOf("task", "onnx") }
