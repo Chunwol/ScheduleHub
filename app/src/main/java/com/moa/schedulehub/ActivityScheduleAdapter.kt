@@ -26,48 +26,38 @@ class ActivityScheduleViewHolder(
             }
             ScheduleOneBox.setOnLongClickListener { onLongClick(item); true }
 
+            val phase = item.phase()
             val days = item.dday()?.days
-            if (item.phase().isFinished) {
-                ScheduleOneDday.visibility = View.INVISIBLE
-                ActivityDetailScheduleBefore.setImageResource(R.drawable.ac_schedule_after)
+            val finished = phase.isFinished
 
-                ScheduleOneTitle.setTextColor(Color.parseColor("#555555"))
-                ScheduleOneDate.setTextColor(Color.parseColor("#777777"))
-                ScheduleOneTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
-            }
-            else {
-                ScheduleOneDday.visibility = if (days == null || days < 0) View.INVISIBLE else View.VISIBLE
-                ActivityDetailScheduleBefore.setImageResource(R.drawable.ac_schedule_before)
-                ScheduleOneTitle.setTextColor(Color.BLACK)
-                ScheduleOneDate.setTextColor(Color.BLACK)
-                ScheduleOneTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ac_sc_one_arrow, 0)
-            }
+            ActivityDetailScheduleBefore.setImageResource(
+                if (finished) R.drawable.ac_schedule_after else R.drawable.ac_schedule_before
+            )
+            ScheduleOneTitle.setTextColor(Color.parseColor(if (finished) "#555555" else "#000000"))
+            ScheduleOneDate.setTextColor(Color.parseColor(if (finished) "#777777" else "#000000"))
 
-            ScheduleOneDday.text = when {
-                days == 0L -> "D-day"
-                days != null && days > 0 -> "D-$days"
-                else -> ""
-            }
-            when {
-                days == 0L -> {
-                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_day)
-                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.completed_text))
+            ScheduleOneDday.visibility = View.VISIBLE
+            if (phase == EventPhase.UPCOMING && days != null && days >= 0) {
+                ScheduleOneDday.backgroundTintList = null
+                ScheduleOneDday.text = if (days == 0L) "D-day" else "D-$days"
+                when {
+                    days == 0L -> {
+                        ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_day)
+                        ScheduleOneDday.setTextColor(root.context.getColor(R.color.completed_text))
+                    }
+                    days <= 3L -> {
+                        ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_soon)
+                        ScheduleOneDday.setTextColor(root.context.getColor(R.color.coming_text))
+                    }
+                    else -> {
+                        ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_long)
+                        ScheduleOneDday.setTextColor(root.context.getColor(R.color.activity_day_text))
+                    }
                 }
-                days != null && days in 1L..3L -> {
-                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_soon)
-                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.coming_text))
-                }
-                else -> {
-                    ScheduleOneDday.setBackgroundResource(R.drawable.ac_bg_status_long)
-                    ScheduleOneDday.setTextColor(root.context.getColor(R.color.activity_day_text))
-                }
-            }
+            } else {
 
-            if (item.phase().isFinished) {
-
-                ScheduleOneDday.visibility = View.VISIBLE
                 ScheduleOneDday.setBackgroundResource(R.drawable.bg_status_chip)
-                ScheduleOneDday.showPhase(item.phase())
+                ScheduleOneDday.showPhase(phase)
             }
 
             ActivityLine.visibility =

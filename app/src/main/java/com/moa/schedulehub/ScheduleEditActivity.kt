@@ -1,6 +1,6 @@
 package com.moa.schedulehub
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -24,6 +24,11 @@ import java.time.LocalTime
 import java.util.Calendar
 
 class ScheduleEditActivity : AppCompatActivity() {
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
     private lateinit var binding: ActivityScheduleEditBinding
     private val viewModel by viewModels<WorkspaceViewModel> {
         WorkspaceFactory(application)
@@ -197,6 +202,9 @@ class ScheduleEditActivity : AppCompatActivity() {
 
         picker.calendarPicker.date = calendar.timeInMillis
 
+        var dateTouched = false
+        var timeTouched = false
+
         picker.calendarPicker.setOnDateChangeListener {
                 _, year, month, day ->
 
@@ -205,6 +213,7 @@ class ScheduleEditActivity : AppCompatActivity() {
                 month + 1,
                 day
             )
+            dateTouched = true
         }
 
         val selectedTime =
@@ -213,6 +222,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         picker.timePicker.setIs24HourView(true)
         picker.timePicker.hour = selectedTime.hour
         picker.timePicker.minute = selectedTime.minute
+        picker.timePicker.setOnTimeChangedListener { _, _, _ -> timeTouched = true }
 
         picker.radioPicker.setOnCheckedChangeListener {
                 _, checkedId ->
@@ -239,21 +249,16 @@ class ScheduleEditActivity : AppCompatActivity() {
             .setPositiveButton("확인") { _, _ ->
                 dirty = true
 
-                if (picker.radioTime.isChecked) {
-
+                if (showTime || timeTouched || picker.radioTime.isChecked) {
                     val time = LocalTime.of(
                         picker.timePicker.hour,
                         picker.timePicker.minute
                     )
+                    timeInput.setText(time.format(TIME_FORMAT))
+                }
 
-                    timeInput.setText(
-                        time.format(TIME_FORMAT)
-                    )
-
-                } else {
-
+                if (!showTime || dateTouched) {
                     val date = selectedDate.format(DATE_FORMAT)
-
                     dateInput.setText(date)
 
                     if (dateInput === binding.editStart) {
@@ -261,7 +266,8 @@ class ScheduleEditActivity : AppCompatActivity() {
                     }
                 }
             }
-            .show()
+            .create()
+            .showRounded()
     }
 
     private fun bindActivitySpinner(list: List<com.moa.schedulehub.core.model.ActivityFolder>) {
@@ -293,9 +299,10 @@ class ScheduleEditActivity : AppCompatActivity() {
     private fun save() = with(binding) {
         val title = editTitle.text.toString().trim()
         val startDate = parseDate(editStart.text.toString())
-        val endDate = parseDate(editEnd.text.toString())
         val startTime = parseTime(editStartTime.text.toString())
         val endTime = parseTime(editEndTime.text.toString())
+
+        val endDate = parseDate(editEnd.text.toString()) ?: startDate.takeIf { endTime != null }
 
         val activity = if (activityId != 0L) {
             viewModel.state.value.workspace.activities

@@ -323,6 +323,7 @@ class MyFragment : Fragment() {
                 manager.requestPinAppWidget(ComponentName(ctx, options[which].second), null, null)
             }
             .setNegativeButton("닫기", null)
-            .show()
+            .create()
+            .showRounded()
     }
 }

@@ -12,7 +12,14 @@ import android.graphics.Color
 import com.moa.schedulehub.core.model.Category
 import java.time.LocalTime
 import java.util.Locale
+import android.graphics.Rect
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
@@ -21,7 +28,7 @@ import com.moa.schedulehub.core.data.createWorkspaceRepository
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -35,10 +42,11 @@ class WorkspaceFactory(private val app: Application) : ViewModelProvider.Factory
         WorkspaceViewModel(createWorkspaceRepository(app), (app as ScheduleEntryPoint).eventRepository) as T
 }
 
-suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Unit): String? {
+suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Job): String? {
     clearError()
-    action()
-    return state.first { !it.saving }.error
+
+    action().join()
+    return state.value.error
 }
 
 fun ScheduleEvent.dateText(): String = startAt?.format(DATE_FORMAT).orEmpty()
@@ -98,6 +106,46 @@ fun Activity.padForSystemBars() {
         val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
         v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
         insets
+    }
+}
+
+fun View.hideKeyboard() {
+    clearFocus()
+    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+        .hideSoftInputFromWindow(windowToken, 0)
+}
+
+fun Activity.hideKeyboardOnOutsideTouch(ev: MotionEvent) {
+    if (ev.action != MotionEvent.ACTION_DOWN) return
+    val focus = currentFocus as? EditText ?: return
+    val x = ev.rawX.toInt()
+    val y = ev.rawY.toInt()
+    if (focus.containsPoint(x, y) || window.decorView.hasEditTextAt(x, y)) return
+    focus.hideKeyboard()
+}
+
+private fun View.containsPoint(x: Int, y: Int): Boolean {
+    val rect = Rect()
+    return getGlobalVisibleRect(rect) && rect.contains(x, y)
+}
+
+private fun View.hasEditTextAt(x: Int, y: Int): Boolean {
+    if (visibility != View.VISIBLE) return false
+    if (this is EditText) return containsPoint(x, y)
+    if (this !is ViewGroup) return false
+    for (i in 0 until childCount) if (getChildAt(i).hasEditTextAt(x, y)) return true
+    return false
+}
+
+fun EditText.hideKeyboardOnSearch() {
+    setOnEditorActionListener { v, actionId, event ->
+        val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+        if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE || enter) {
+            v.hideKeyboard()
+            true
+        } else {
+            false
+        }
     }
 }
 

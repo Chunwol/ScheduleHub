@@ -6,6 +6,11 @@ import androidx.appcompat.app.AppCompatActivity
 import com.moa.schedulehub.databinding.ActivityAiSettingsBinding
 
 class AiSettingsActivity : AppCompatActivity() {
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
     private lateinit var binding: ActivityAiSettingsBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {

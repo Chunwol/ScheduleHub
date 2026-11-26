@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -18,9 +19,23 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
-class SheetItem(val icon: Int, val label: String, val desc: String? = null, val onClick: () -> Unit)
+private val DANGER_RED = Color.rgb(227, 78, 78)
 
-fun Context.showSheet(title: String, items: List<SheetItem>) {
+class SheetItem(
+    val icon: Int,
+    val label: String,
+    val desc: String? = null,
+    val tint: Int? = null,
+    val danger: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+fun Context.showSheet(
+    title: String,
+    items: List<SheetItem>,
+    caption: String? = null,
+    showCancel: Boolean = false,
+) {
     val dialog = BottomSheetDialog(this)
     val density = resources.displayMetrics.density
     fun dp(v: Int) = (v * density).toInt()
@@ -44,9 +59,18 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(24)
             })
+        if (caption != null) {
+            addView(TextView(context).apply {
+                text = caption
+                textSize = 12f
+                setTextColor(Color.rgb(136, 136, 136))
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(4) })
+        }
         addView(TextView(context).apply {
             text = title
             textSize = 18f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.BLACK)
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(18) })
@@ -59,15 +83,29 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 isFocusable = true
                 minimumHeight = dp(52)
                 setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = shape(Color.WHITE, 8, line)
-                addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                background = shape(Color.WHITE, 8, if (item.danger) Color.rgb(246, 208, 208) else line)
+                val iconColor = if (item.danger) DANGER_RED else item.tint
+                if (iconColor != null) {
+
+                    addView(ImageView(context).apply {
+                        setImageResource(item.icon)
+                        imageTintList = ColorStateList.valueOf(iconColor)
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(Color.argb(28, Color.red(iconColor), Color.green(iconColor), Color.blue(iconColor)))
+                        }
+                    }, LinearLayout.LayoutParams(dp(36), dp(36)))
+                } else {
+                    addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                }
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), 0, 0, 0)
                     addView(TextView(context).apply {
                         text = item.label
                         textSize = 14f
-                        setTextColor(Color.DKGRAY)
+                        setTextColor(if (item.danger) DANGER_RED else Color.DKGRAY)
                     })
                     if (item.desc != null) {
                         addView(TextView(context).apply {
@@ -79,6 +117,19 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 setOnClickListener { dialog.dismiss(); item.onClick() }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i < items.lastIndex) bottomMargin = dp(8) })
+        }
+
+        if (showCancel) {
+            addView(TextView(context).apply {
+                text = "취소"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(Color.DKGRAY)
+                background = shape(Color.rgb(243, 245, 247), 12)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dialog.dismiss() }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(14) })
         }
     }
     dialog.setContentView(box)
@@ -141,14 +192,31 @@ fun Context.showDeleteConfirm(message: String, onConfirm: () -> Unit) {
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(227, 78, 78))
 }
 
-fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog.Builder(this)
-        .setTitle(title)
-        .setItems(arrayOf("수정", "삭제")) { _, which ->
-            if (which == 0) onEdit() else showDeleteConfirm(deleteMessage, onDelete)
-        }
-        .create()
-        .showRounded()
+fun Context.showItemMenu(
+    title: String,
+    deleteMessage: String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    kind: String = "일정",
+) {
+    val isActivity = kind == "활동"
+    showSheet(
+        title,
+        listOf(
+            SheetItem(
+                R.drawable.ic_edit_pen, "$kind 수정",
+                if (isActivity) "이름·분류·장소·메모를 고쳐요" else "제목·날짜·장소·메모를 고쳐요",
+                tint = Color.rgb(57, 125, 167),
+            ) { onEdit() },
+            SheetItem(
+                R.drawable.ic_trash, "$kind 삭제",
+                if (isActivity) "포함된 일정과 자료도 함께 삭제돼요" else "삭제하면 되돌릴 수 없어요",
+                danger = true,
+            ) { showDeleteConfirm(deleteMessage, onDelete) },
+        ),
+        caption = "선택한 $kind",
+        showCancel = true,
+    )
 }
 
 class MenuRow(val label: String, val icon: Int, val color: Int = Color.DKGRAY, val onClick: () -> Unit)

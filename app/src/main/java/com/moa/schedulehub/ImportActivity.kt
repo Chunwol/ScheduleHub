@@ -39,6 +39,11 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 class ImportActivity : AppCompatActivity() {
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
     private enum class Method { CAMERA, ALBUM, TEXT, MANUAL }
 
     private lateinit var binding: ActivityImportBinding
@@ -276,7 +281,7 @@ class ImportActivity : AppCompatActivity() {
         binding.btnStopRefining.setOnClickListener { viewModel.stopRefining() }
         binding.btnShowRaw.setOnClickListener {
             val raw = viewModel.state.value.raw.ifBlank { "읽어낸 원문이 없습니다." }
-            AlertDialog.Builder(this).setTitle("인식한 원문").setMessage(raw).setPositiveButton("확인", null).show()
+            AlertDialog.Builder(this).setTitle("인식한 원문").setMessage(raw).setPositiveButton("확인", null).create().showRounded()
         }
     }
 

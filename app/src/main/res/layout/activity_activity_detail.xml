@@ -6,9 +6,13 @@
         <TextView android:id="@+id/btnMenu" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:text="⋮" android:textSize="24sp" android:textColor="@color/black" android:clickable="true" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E5E8EB" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingTop="20dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="20dp" android:paddingTop="20dp">
         <TextView android:id="@+id/textCategory" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="학교 활동" android:textSize="12sp" android:textColor="#397DA7" android:background="@drawable/bg_status_chip" android:paddingHorizontal="15dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" android:layout_marginRight="9dp" />
-        <TextView android:id="@+id/textStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="진행 중" android:textSize="12sp" android:textColor="#478866" android:paddingHorizontal="15dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" android:background="@drawable/bg_status_chip" />
+
+        <LinearLayout android:id="@+id/statusToggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="2dp" android:background="@drawable/bg_status_toggle">
+            <TextView android:id="@+id/toggleActive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="진행 중" android:textSize="12sp" android:textColor="#8A94A0" android:paddingHorizontal="13dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" />
+            <TextView android:id="@+id/toggleDone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="완료" android:textSize="12sp" android:textColor="#8A94A0" android:paddingHorizontal="13dp" android:paddingVertical="4dp" android:fontFamily="@font/notosans_medium" android:includeFontPadding="false" />
+        </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/textTitle"
             android:maxLines="3"

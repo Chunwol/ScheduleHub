@@ -16,6 +16,11 @@ import kotlinx.coroutines.launch
 
 class ActivityAddActivity : AppCompatActivity() {
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        hideKeyboardOnOutsideTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     private lateinit var binding: ActivityActivityAddBinding
 
     private val viewModel by lazy {
