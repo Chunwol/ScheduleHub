@@ -8,8 +8,8 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.moa.schedulehub.core.model.ActivitySummary
 import com.moa.schedulehub.core.model.ScheduleEvent
+import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.databinding.ItemActivityBinding
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -19,8 +19,12 @@ class ActivityAdapter(
     var onLongClick: (ActivitySummary) -> Unit = {}
     private var list = listOf<ActivitySummary>()
     private var events = listOf<ScheduleEvent>()
-    private val dateFormat = DateTimeFormatter.ofPattern(
+    private val dateTimeFormat = DateTimeFormatter.ofPattern(
         "M.d(E) HH:mm",
+        Locale.KOREAN
+    )
+    private val dateFormat = DateTimeFormatter.ofPattern(
+        "M.d(E)",
         Locale.KOREAN
     )
      // 각 활동 카드의 View를 보관
@@ -78,19 +82,20 @@ class ActivityAdapter(
             it.activityId == item.activity.id &&
                     it.startAt != null
         }
-        val now = LocalDateTime.now()
-
-        //minByOrNull(): 현재 이후 일정 중 가장 빠른 일정
-        //maxByOrNull(): 예정 일정이 없다면 가장 최근 일정
-        val nextEvent = activityEvents
-            .filter { it.startAt?.isBefore(now) == false }
+        //minByOrNull(): 아직 끝나지 않은 일정(진행 중·예정) 중 가장 빠른 일정
+        //maxByOrNull(): 그런 일정이 없다면 가장 최근 일정
+        val upcoming = activityEvents
+            .filter { !it.phase().isFinished }
             .minByOrNull { it.startAt!! }
-            ?: activityEvents.maxByOrNull { it.startAt!! }
+        val nextEvent = upcoming ?: activityEvents.maxByOrNull { it.startAt!! }
 
-        // 대표 일정이 있으면 제목과 시간을 표시하고, 없으면 숨긴다.
+        // 대표 일정이 있으면 날짜와 제목을 표시하고, 없으면 숨긴다. 긴 제목이 날짜를 밀어내지 않게 날짜를 앞에 둔다.
+        // 시간을 모르는 일정에는 00:00을 붙이지 않고, 이미 끝난 일정은 "지난 일정"으로 구분한다.
         if (nextEvent != null) {
-            binding.textNextSchedule.text =
-                "${nextEvent.title} ${nextEvent.startAt!!.format(dateFormat)}"
+            val start = nextEvent.startAt!!
+            val whenText = start.format(if (nextEvent.timeSpecified) dateTimeFormat else dateFormat)
+            val prefix = if (upcoming == null) "지난 일정 · " else ""
+            binding.textNextSchedule.text = "$prefix$whenText · ${nextEvent.title}"
 
             binding.textNextSchedule.visibility = View.VISIBLE
         } else {

@@ -121,17 +121,14 @@ class ActivityListFragment : Fragment() {
             }
         )
 
-        // 상단 검색 버튼 클릭 시 검색창 표시 또는 숨김
+        // 상단 검색 버튼 클릭 시 검색창 표시 또는 숨김. 숨길 때는 검색어도 비운다
         parentFragmentManager.setFragmentResultListener(
             "activitySearch",
             viewLifecycleOwner
         ) { _, _ ->
-            binding.editSearch.visibility =
-                if (binding.editSearch.visibility == View.GONE) {
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
+            val show = binding.editSearch.visibility == View.GONE
+            binding.editSearch.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) binding.editSearch.focusAndShowKeyboard() else binding.editSearch.setText("")
         }
 
         // ViewModel 데이터가 변경되면 활동 목록 갱신
@@ -170,10 +167,10 @@ class ActivityListFragment : Fragment() {
         }
 
         binding.textEmpty.text =
-            if (status == ActivityStatus.ACTIVE) {
-                "진행 중인 활동이 없습니다."
-            } else {
-                "완료된 활동이 없습니다."
+            when {
+                query.isNotBlank() -> "검색 결과가 없습니다."
+                status == ActivityStatus.ACTIVE -> "진행 중인 활동이 없습니다."
+                else -> "완료된 활동이 없습니다."
             }
 
         // 선택한 상태 탭의 글자색 변경

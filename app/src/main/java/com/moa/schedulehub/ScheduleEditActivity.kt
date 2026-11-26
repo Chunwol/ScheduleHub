@@ -8,6 +8,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -33,6 +34,7 @@ class ScheduleEditActivity : AppCompatActivity() {
     private var activityId = 0L
     private var existing: ScheduleEvent? = null
     private var filled = false
+    private var dirty = false
     private var shownActivityIds: List<Long>? = null
     private var activities = listOf<com.moa.schedulehub.core.model.ActivityFolder>()
 
@@ -56,8 +58,10 @@ class ScheduleEditActivity : AppCompatActivity() {
             binding.spinnerActivity.visibility = android.view.View.GONE
         }
 
-        binding.btnBack.setOnClickListener {
-            finish()
+        // 입력하다 만 내용이 있으면 나가기 전에 한 번 묻는다
+        guardLeave(binding.btnBack) { dirty }
+        listOf(binding.editTitle, binding.editPlace, binding.editUrl, binding.editMemo).forEach {
+            it.doAfterTextChanged { dirty = true }
         }
 
         val categoryAdapter = ArrayAdapter(
@@ -133,6 +137,7 @@ class ScheduleEditActivity : AppCompatActivity() {
                             filled = true
                             existing = event
                             fill(event)
+                            dirty = false // 기존 값을 채운 것은 사용자가 고친 것이 아니다
                             activityId = event.activityId ?: activityId
                             selectActivity()
                         }
@@ -243,6 +248,7 @@ class ScheduleEditActivity : AppCompatActivity() {
             .setView(picker.root)
             .setNegativeButton("취소", null)
             .setPositiveButton("확인") { _, _ ->
+                dirty = true
 
                 if (picker.radioTime.isChecked) {
 

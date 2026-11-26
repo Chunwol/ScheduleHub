@@ -100,14 +100,47 @@ fun Context.pickTime(initial: LocalTime?, onPicked: (LocalTime) -> Unit) {
         base.hour, base.minute, true).show()
 }
 
-/** 상태바·하단 제스처 바에 화면 내용이 겹치지 않게, 화면 전체에 그만큼 여백을 준다 */
+/**
+ * 상태바·하단 제스처 바에 화면 내용이 겹치지 않게, 화면 전체에 그만큼 여백을 준다.
+ * 키보드가 올라오면 그 높이만큼 아래 여백을 늘려 입력칸과 저장 버튼이 가려지지 않게 한다.
+ */
 fun Activity.padForSystemBars() {
     val content = findViewById<View>(android.R.id.content)
     ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+        v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
         insets
     }
+}
+
+/** 검색창처럼 열자마자 입력하는 칸에 커서를 두고 키보드를 올린다 */
+fun View.focusAndShowKeyboard() {
+    requestFocus()
+    post {
+        val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        manager.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+}
+
+/**
+ * 입력하다 만 내용이 있으면 나가기 전에 한 번 묻는다. 뒤로 가기 키와 화면의 ‹ 버튼에 같이 적용한다.
+ */
+fun androidx.appcompat.app.AppCompatActivity.guardLeave(backButton: View, hasChanges: () -> Boolean) {
+    val back = object : androidx.activity.OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (!hasChanges()) return finish()
+            androidx.appcompat.app.AlertDialog.Builder(this@guardLeave)
+                .setTitle("나갈까요?")
+                .setMessage("입력한 내용이 저장되지 않고 사라져요.")
+                .setNegativeButton("계속 작성", null)
+                .setPositiveButton("나가기") { _, _ -> finish() }
+                .create()
+                .showRounded()
+        }
+    }
+    onBackPressedDispatcher.addCallback(this, back)
+    backButton.setOnClickListener { back.handleOnBackPressed() }
 }
 
 /** 일정 상태 배지: 상태 이름과 글자색·배경색을 한 곳의 규칙으로 정한다 */

@@ -114,14 +114,21 @@ class CalendarFragment : Fragment() {
         binding.YM.setOnClickListener {
             val dialogBinding = DatePickerBinding.inflate(layoutInflater)
             dialogBinding.datePicker.updateDate(selectDay.year, selectDay.monthValue - 1, selectDay.dayOfMonth)
-            val dialog = AlertDialog.Builder(requireContext()).setView(dialogBinding.root).create()
-            dialog.setOnDismissListener {
-                viewModel.selectDate(
-                    LocalDate.of(dialogBinding.datePicker.year, dialogBinding.datePicker.month + 1, dialogBinding.datePicker.dayOfMonth)
-                )
-            }
-            dialog.show()
+            // 확인을 눌렀을 때만 그 날짜로 이동한다 (바깥을 누르거나 뒤로 가면 그대로)
+            AlertDialog.Builder(requireContext())
+                .setView(dialogBinding.root)
+                .setNegativeButton("취소", null)
+                .setPositiveButton("확인") { _, _ ->
+                    viewModel.selectDate(
+                        LocalDate.of(dialogBinding.datePicker.year, dialogBinding.datePicker.month + 1, dialogBinding.datePicker.dayOfMonth)
+                    )
+                }
+                .create()
+                .showRounded()
         }
+
+        // 다른 날을 보고 있을 때만 보이는 "오늘" 버튼
+        binding.btnToday.setOnClickListener { viewModel.selectDate(LocalDate.now()) }
 
         // 아래 일정 영역을 좌우로 밀면 하루씩 이동한다 (왼쪽으로 밀면 다음 날)
         val swipe = android.view.GestureDetector(requireContext(), object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -174,6 +181,7 @@ class CalendarFragment : Fragment() {
         if (binding.calendarView.findFirstVisibleMonth()?.yearMonth != month) binding.calendarView.scrollToMonth(month)
         binding.calendarView.notifyCalendarChanged()
 
+        binding.btnToday.visibility = if (selectDay == LocalDate.now()) View.GONE else View.VISIBLE
         binding.selectedDate.text = selectDay.format(DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREA))
         val events = state.selectedEvents
         adapter.submit(events)

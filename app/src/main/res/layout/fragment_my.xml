@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
+        android:paddingHorizontal="24dp"
         android:paddingTop="4dp"
         android:paddingBottom="20dp">
 
@@ -25,7 +25,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="활동 진행 현황"
+                android:text="일정 진행 현황"
                 android:textColor="#222222"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -99,7 +99,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:text="진행 중 0 (0%)"
+                    android:text="진행 중 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
 
@@ -109,7 +109,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
-                    android:text="종료 0 (0%)"
+                    android:text="종료 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
 
@@ -119,7 +119,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
-                    android:text="완료 0 (0%)"
+                    android:text="완료 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
 
@@ -129,7 +129,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
-                    android:text="예정 0 (0%)"
+                    android:text="예정 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
             </LinearLayout>
@@ -147,7 +147,8 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:background="#D8F4EC"
+                android:background="@drawable/bg_stat_tile"
+                android:backgroundTint="#D8F4EC"
                 android:gravity="center"
                 android:text="진행 중&#10;0"
                 android:textColor="#222222"
@@ -160,7 +161,8 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:background="#F3B5B5"
+                android:background="@drawable/bg_stat_tile"
+                android:backgroundTint="#F3B5B5"
                 android:gravity="center"
                 android:text="종료&#10;0"
                 android:textColor="#222222"
@@ -173,7 +175,8 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:background="#C9D9EC"
+                android:background="@drawable/bg_stat_tile"
+                android:backgroundTint="#C9D9EC"
                 android:gravity="center"
                 android:text="완료&#10;0"
                 android:textColor="#222222"
@@ -185,7 +188,8 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#F8EDB5"
+                android:background="@drawable/bg_stat_tile"
+                android:backgroundTint="#F8EDB5"
                 android:gravity="center"
                 android:text="예정&#10;0"
                 android:textColor="#222222"

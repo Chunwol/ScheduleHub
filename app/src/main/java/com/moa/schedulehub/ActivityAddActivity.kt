@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -32,6 +33,7 @@ class ActivityAddActivity : AppCompatActivity() {
 
     private var saving = false
     private var filled = false
+    private var dirty = false
 
     // 고칠 활동의 id. 없으면 열 이유가 없으므로 바로 닫는다
     private val editId by lazy { intent.getLongExtra("activityId", 0L) }
@@ -60,7 +62,11 @@ class ActivityAddActivity : AppCompatActivity() {
         )
         binding.spinnerCategory.adapter = adapter
 
-        binding.btnBack.setOnClickListener { finish() }
+        // 고치다 만 내용이 있으면 나가기 전에 한 번 묻는다
+        guardLeave(binding.btnBack) { dirty }
+        listOf(binding.editTitle, binding.editPlace, binding.editMemo).forEach {
+            it.doAfterTextChanged { dirty = true }
+        }
         binding.btnAdd.setOnClickListener { saveActivity() }
 
         // 저장소 상태가 올라오면 고칠 활동의 현재 값을 한 번만 채운다 (열자마자는 아직 비어 있다)
@@ -74,6 +80,7 @@ class ActivityAddActivity : AppCompatActivity() {
                     binding.editPlace.setText(current.place.orEmpty())
                     binding.editMemo.setText(current.memo)
                     binding.spinnerCategory.setSelection(categories.indexOf(current.category))
+                    dirty = false // 기존 값을 채운 것은 사용자가 고친 것이 아니다
                 }
             }
         }

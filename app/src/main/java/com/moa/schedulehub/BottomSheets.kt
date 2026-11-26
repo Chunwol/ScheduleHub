@@ -2,8 +2,10 @@ package com.moa.schedulehub
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -11,11 +13,13 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
-/** 하단에서 올라오는 선택 시트의 한 줄 */
-class SheetItem(val icon: Int, val label: String, val onClick: () -> Unit)
+/** 하단에서 올라오는 선택 시트의 한 줄. desc 가 있으면 이름 아래에 작은 설명을 붙인다 */
+class SheetItem(val icon: Int, val label: String, val desc: String? = null, val onClick: () -> Unit)
 
 /**
  * 제목과 카드형 선택지를 가진 하단 시트. 카드를 누르면 시트가 닫히고 바로 동작이 실행된다.
@@ -57,17 +61,28 @@ fun Context.showSheet(title: String, items: List<SheetItem>) {
                 gravity = Gravity.CENTER_VERTICAL
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(14), 0, dp(14), 0)
+                minimumHeight = dp(52)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
                 background = shape(Color.WHITE, 8, line)
                 addView(ImageView(context).apply { setImageResource(item.icon) }, LinearLayout.LayoutParams(dp(22), dp(22)))
-                addView(TextView(context).apply {
-                    text = item.label
-                    textSize = 14f
-                    setTextColor(Color.DKGRAY)
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), 0, 0, 0)
+                    addView(TextView(context).apply {
+                        text = item.label
+                        textSize = 14f
+                        setTextColor(Color.DKGRAY)
+                    })
+                    if (item.desc != null) {
+                        addView(TextView(context).apply {
+                            text = item.desc
+                            textSize = 12f
+                            setTextColor(Color.rgb(136, 136, 136))
+                        })
+                    }
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 setOnClickListener { dialog.dismiss(); item.onClick() }
-            }, LinearLayout.LayoutParams(MATCH_PARENT, dp(52)).apply { if (i < items.lastIndex) bottomMargin = dp(8) })
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i < items.lastIndex) bottomMargin = dp(8) })
         }
     }
     dialog.setContentView(box)
@@ -85,8 +100,8 @@ fun Context.showAddSheet(activityId: Long = 0L) {
     showSheet(
         "추가",
         listOf(
-            SheetItem(R.drawable.nav_activity, "활동 추가") { showMethodSheet(0L, standalone = false) },
-            SheetItem(R.drawable.nav_schedule, "단일 일정 추가") { showMethodSheet(0L, standalone = true) },
+            SheetItem(R.drawable.nav_activity, "활동 추가", "문서나 포스터에서 여러 일정을 한 번에 정리해요") { showMethodSheet(0L, standalone = false) },
+            SheetItem(R.drawable.nav_schedule, "단일 일정 추가", "일정 하나만 따로 추가해요") { showMethodSheet(0L, standalone = true) },
         ),
     )
 }
@@ -114,29 +129,86 @@ private fun Context.showMethodSheet(activityId: Long, standalone: Boolean) {
     showSheet(if (single) "단일 일정 추가" else "활동 추가", items)
 }
 
+/** 흰 바탕에 둥근 모서리로 대화상자를 띄운다 (모든 확인 창이 같은 모양이 되게) */
+fun AlertDialog.showRounded() {
+    show()
+    window?.setBackgroundDrawable(GradientDrawable().apply {
+        setColor(Color.WHITE)
+        cornerRadius = 16f * context.resources.displayMetrics.density
+    })
+}
+
+/** 삭제 확인 창. 모든 화면이 같은 문구와 버튼 색을 쓴다 */
+fun Context.showDeleteConfirm(message: String, onConfirm: () -> Unit) {
+    val dialog = AlertDialog.Builder(this)
+        .setTitle("정말 삭제하시겠습니까?")
+        .setMessage(message)
+        .setNegativeButton("취소", null)
+        .setPositiveButton("삭제") { _, _ -> onConfirm() }
+        .create()
+    dialog.showRounded()
+    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.DKGRAY)
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(227, 78, 78))
+}
+
 /** 카드를 꾹 눌렀을 때 뜨는 수정·삭제 모달. 삭제는 한 번 더 확인한다 */
 fun Context.showItemMenu(title: String, deleteMessage: String, onEdit: () -> Unit, onDelete: () -> Unit) {
-    val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+    AlertDialog.Builder(this)
         .setTitle(title)
         .setItems(arrayOf("수정", "삭제")) { _, which ->
-            if (which == 0) onEdit() else {
-                val confirm = androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("정말 삭제하시겠습니까?")
-                    .setMessage(deleteMessage)
-                    .setNegativeButton("취소", null)
-                    .setPositiveButton("삭제") { _, _ -> onDelete() }
-                    .create()
-                confirm.show()
-                confirm.window?.setBackgroundDrawable(GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = 16f * resources.displayMetrics.density
-                })
-            }
+            if (which == 0) onEdit() else showDeleteConfirm(deleteMessage, onDelete)
         }
         .create()
-    dialog.show()
-    dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
-        setColor(Color.WHITE)
-        cornerRadius = 16f * resources.displayMetrics.density
-    })
+        .showRounded()
+}
+
+/** ⋮ 메뉴의 한 줄 */
+class MenuRow(val label: String, val icon: Int, val color: Int = Color.DKGRAY, val onClick: () -> Unit)
+
+/** 일정·활동 상세의 ⋮ 버튼이 같은 모양으로 열리는 작은 메뉴 */
+fun Context.showPopupMenu(anchor: View, rows: List<MenuRow>) {
+    val density = resources.displayMetrics.density
+    fun dp(v: Int) = (v * density).toInt()
+
+    val content = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = dp(10).toFloat()
+        }
+        elevation = dp(6).toFloat()
+    }
+    val popup = PopupWindow(content, dp(176), WRAP_CONTENT, true).apply {
+        setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        isOutsideTouchable = true
+        elevation = dp(8).toFloat()
+    }
+
+    rows.forEachIndexed { i, row ->
+        if (i > 0) {
+            content.addView(
+                View(this).apply { setBackgroundColor(Color.rgb(231, 231, 231)) },
+                LinearLayout.LayoutParams(MATCH_PARENT, dp(1))
+            )
+        }
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(14), 0)
+            isClickable = true
+            isFocusable = true
+            addView(ImageView(context).apply {
+                setImageResource(row.icon)
+                imageTintList = ColorStateList.valueOf(row.color)
+            }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(12) })
+            addView(TextView(context).apply {
+                text = row.label
+                textSize = 14f
+                setTextColor(row.color)
+            })
+            setOnClickListener { popup.dismiss(); row.onClick() }
+        }, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
+    }
+
+    popup.showAsDropDown(anchor, -(dp(176) - anchor.width), -dp(4))
 }

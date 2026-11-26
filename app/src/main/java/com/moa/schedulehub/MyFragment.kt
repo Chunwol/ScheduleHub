@@ -133,17 +133,18 @@ class MyFragment : Fragment() {
             listOf(active, ended, completed, upcoming)
         )
 
+        // 개수는 아래 네모 칸에 있으므로 범례에는 비율만 보여 준다
         binding.textLegendActive.text =
-            "진행 중 $active (${percent(active, stats.total)}%)"
+            "진행 중 ${percent(active, stats.total)}%"
 
         binding.textLegendDeadline.text =
-            "종료 $ended (${percent(ended, stats.total)}%)"
+            "종료 ${percent(ended, stats.total)}%"
 
         binding.textLegendCompleted.text =
-            "완료 $completed (${percent(completed, stats.total)}%)"
+            "완료 ${percent(completed, stats.total)}%"
 
         binding.textLegendUpcoming.text =
-            "예정 $upcoming (${percent(upcoming, stats.total)}%)"
+            "예정 ${percent(upcoming, stats.total)}%"
 
         showCategories(stats)
     }

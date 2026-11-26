@@ -65,7 +65,7 @@
                 android:fontFamily="@font/notosans_regular"
                 android:includeFontPadding="false"
                 android:textColor="#565658"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -93,7 +93,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="2"
                 android:textColor="#565658"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 

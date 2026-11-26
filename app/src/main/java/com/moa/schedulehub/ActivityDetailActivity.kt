@@ -261,104 +261,14 @@ class ActivityDetailActivity : AppCompatActivity() {
             }
         }
     }
+    // 일정 상세와 같은 모양의 ⋮ 메뉴
     private fun showMenu() {
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(Color.WHITE, 10)
-            elevation = dp(6).toFloat()
-        }
-
-        val popup = PopupWindow(
-            content,
-            dp(176),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            true
-        ).apply {
-            setBackgroundDrawable(
-                ColorDrawable(Color.TRANSPARENT)
-            )
-            isOutsideTouchable = true
-            elevation = dp(8).toFloat()
-        }
-
-        fun addMenu(
-            title: String,
-            icon: Int,
-            color: Int,
-            action: () -> Unit
-        ) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), 0, dp(14), 0)
-                isClickable = true
-                isFocusable = true
-            }
-
-            val image = ImageView(this).apply {
-                setImageResource(icon)
-                imageTintList = ColorStateList.valueOf(color)
-                layoutParams = LinearLayout.LayoutParams(
-                    dp(22),
-                    dp(22)
-                ).apply {
-                    marginEnd = dp(12)
-                }
-            }
-
-            val text = TextView(this).apply {
-                this.text = title
-                textSize = 14f
-                setTextColor(color)
-            }
-
-            row.addView(image)
-            row.addView(text)
-
-            content.addView(
-                row,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(48)
-                )
-            )
-
-            row.setOnClickListener {
-                popup.dismiss()
-                action()
-            }
-        }
-
-        addMenu(
-            "진행 상태",
-            android.R.drawable.ic_media_play,
-            Color.DKGRAY
-        ) {
-            showStatusDialog()
-        }
-
-        content.addView(
-            View(this).apply {
-                setBackgroundColor(Color.rgb(231, 231, 231))
-            },
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(1)
-            )
-        )
-
-        addMenu(
-            "삭제",
-            android.R.drawable.ic_menu_delete,
-            red
-        ) {
-            showDeleteDialog()
-        }
-
-        popup.showAsDropDown(
+        showPopupMenu(
             binding.btnMenu,
-            -dp(132),
-            -dp(4)
+            listOf(
+                MenuRow("진행 상태 변경", android.R.drawable.ic_media_play) { showStatusDialog() },
+                MenuRow("삭제", android.R.drawable.ic_menu_delete, red) { showDeleteDialog() },
+            )
         )
     }
     private fun showStatusDialog() {
@@ -668,11 +578,7 @@ class ActivityDetailActivity : AppCompatActivity() {
 
 
     private fun showDeleteDialog() {
-        showConfirmDialog(
-            "정말 삭제하시겠습니까?",
-            "이 활동에 포함된\n모든 일정과 자료가 함께 삭제되며\n삭제한 데이터는 되돌릴 수 없습니다.",
-            red
-        ) {
+        showDeleteConfirm("이 활동에 포함된 모든 일정과 자료가 함께 삭제되며 되돌릴 수 없습니다.") {
             deleting = true
             viewModel.deleteActivity(activityId)
         }

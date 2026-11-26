@@ -96,7 +96,9 @@ class ImportActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // 키보드가 올라오면 그 높이만큼 아래 여백을 늘려 입력칸과 등록 버튼이 가려지지 않게 한다
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
             insets
         }
 
@@ -123,9 +125,11 @@ class ImportActivity : AppCompatActivity() {
         // AI 안내 문구는 한 줄로 접어 두고, 누르면 전체를 펼친다
         binding.textNotice.maxLines = 1
         binding.textNotice.ellipsize = android.text.TextUtils.TruncateAt.END
+        showNoticeArrow()
         binding.textNotice.setOnClickListener {
             val open = binding.textNotice.maxLines == 1
             binding.textNotice.maxLines = if (open) Int.MAX_VALUE else 1
+            showNoticeArrow()
         }
         if (singleMode) applySingleLayout()
 
@@ -221,8 +225,31 @@ class ImportActivity : AppCompatActivity() {
             .addOnFailureListener { toast("문서 스캐너를 열 수 없어요."); if (startedFromSheet) finish() }
     }
 
+    // 접힌 안내 문구는 ▾, 펼친 문구는 ▴ 를 끝에 붙여 눌러서 펼칠 수 있음을 알려 준다
+    private fun showNoticeArrow() {
+        val open = binding.textNotice.maxLines != 1
+        binding.textNotice.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more, 0
+        )
+    }
+
     private fun goBack() {
         val state = viewModel.state.value
+        // 인식 결과를 확인하는 중에 나가면 인식한 내용이 사라지므로 한 번 묻는다
+        if (state.stage == 1 && !state.working) {
+            AlertDialog.Builder(this)
+                .setTitle("나갈까요?")
+                .setMessage("인식한 내용이 저장되지 않고 사라져요.")
+                .setNegativeButton("계속 확인", null)
+                .setPositiveButton("나가기") { _, _ -> leave(state) }
+                .create()
+                .showRounded()
+            return
+        }
+        leave(state)
+    }
+
+    private fun leave(state: ImportState) {
         when {
             startedFromSheet && !showText -> finish()
             state.working || state.stage == 1 -> viewModel.back()
@@ -351,6 +378,10 @@ class ImportActivity : AppCompatActivity() {
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     }
 
+    /** 기존 활동에 일정을 넣는 중이면 그 활동. 새 활동이나 단독 일정이면 null */
+    private fun targetFolder(state: ImportState): ActivityFolder? =
+        if (state.destination == Destination.EXISTING) existingActivities.firstOrNull { it.id == state.activityId } else null
+
     private var prefillPlace = ""
     private var prefillMemo = ""
 
@@ -372,8 +403,12 @@ class ImportActivity : AppCompatActivity() {
         binding.labelTitle.text = if (newActivity) "활동 이름" else "자료 이름"
         val title = if (newActivity) state.activityTitle else state.title
         if (!binding.editTitle.hasFocus() && binding.editTitle.text.toString() != title) binding.editTitle.setText(title)
-        if (binding.spinnerCategory.selectedItemPosition != state.category.ordinal) {
-            binding.spinnerCategory.setSelection(state.category.ordinal)
+        // 기존 활동에 넣는 일정은 그 활동의 카테고리를 따르므로 카테고리 칸을 고정한다
+        val target = targetFolder(state)
+        val shownCategory = target?.category ?: state.category
+        binding.spinnerCategory.isEnabled = target == null
+        if (binding.spinnerCategory.selectedItemPosition != shownCategory.ordinal) {
+            binding.spinnerCategory.setSelection(shownCategory.ordinal)
         }
         if (binding.editLink.text.isBlank() && !state.link.isNullOrBlank()) binding.editLink.setText(state.link)
         // 인식한 장소·메모(AI 요약)를 아래 칸에 미리 채워 보여 준다 (사용자가 쓰는 중이면 건드리지 않는다)
@@ -410,7 +445,21 @@ class ImportActivity : AppCompatActivity() {
     private fun rowView(index: Int, row: ImportRow): View {
         val b = ItemImportEventBinding.inflate(LayoutInflater.from(this), binding.rowsContainer, false)
         val event = row.event
-        b.textLabel.text = if (singleMode) "일정" else "일정 ${index + 1}"
+        // 사용자가 빼지 않았는데 꺼져 있는 일정은 인식이 불확실해 자동으로 뺀 것이므로 이유를 알려 준다
+        val autoExcluded = !row.selected && !row.edited
+        val label = if (singleMode) "일정" else "일정 ${index + 1}"
+        b.textLabel.text = if (autoExcluded) {
+            android.text.SpannableStringBuilder(label).apply {
+                val start = length
+                append("\n불확실해서 뺐어요. 맞으면 '다시 포함'을 누르세요.")
+                val flag = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), start, length, flag)
+                setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, flag)
+                setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.parseColor("#B26A00")), start, length, flag)
+            }
+        } else {
+            label
+        }
         if (singleMode) {
             // 카드 테두리와 "일정" 머리글 없이 입력 칸만 둔다
             b.rowHeader.visibility = View.GONE
@@ -422,7 +471,7 @@ class ImportActivity : AppCompatActivity() {
             b.root.setPadding(0, 0, 0, 0)
             (b.root.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 0
         }
-        b.btnRemove.text = if (row.selected) "🗑" else "↩ 다시 포함"
+        b.btnRemove.text = if (row.selected) "삭제" else "다시 포함"
         b.root.alpha = if (row.selected) 1f else 0.45f
         b.editEventTitle.setText(event.title)
         b.editStartDate.setText(event.startAt?.format(DATE_FORMAT).orEmpty())
@@ -522,13 +571,15 @@ class ImportActivity : AppCompatActivity() {
         // 사용자가 칸을 직접 고쳤으면 그 값을 모든 일정에 쓰고, 그대로면 일정마다 인식한 값을 쓴다
         val placeEdited = place != null && place != prefillPlace
         val memoEdited = memo != null && memo != prefillMemo
+        // 기존 활동에 넣는 일정은 그 활동의 카테고리를 쓴다
+        val category = targetFolder(state)?.category ?: state.category
         picked.forEach { (index, row) ->
             val e = row.event
             viewModel.revise(index, e.copy(
                 place = if (placeEdited) place else e.place ?: place,
                 link = e.link ?: link,
                 memo = if (memoEdited) memo else e.memo ?: memo,
-                category = state.category,
+                category = category,
             ))
         }
         lifecycleScope.launch {
