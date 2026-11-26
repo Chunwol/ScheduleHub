@@ -138,7 +138,8 @@ object UrlExtractor {
         text = text.takeWhile { it !in HANGUL }
         if (text.isEmpty()) return null
 
-        val withScheme = if (text.startsWith("http", ignoreCase = true)) text else "https://$text"
+        val hasWebScheme = text.startsWith("http://", ignoreCase = true) || text.startsWith("https://", ignoreCase = true)
+        val withScheme = if (hasWebScheme) text else "https://$text"
         val host = withScheme.substringAfter("//").substringBefore('/')
         if (host.length < MIN_HOST_LENGTH || '.' !in host) return null
         if (host.substringAfterLast('.').all { it.isDigit() }) return null   // 2026.10.15 같은 날짜

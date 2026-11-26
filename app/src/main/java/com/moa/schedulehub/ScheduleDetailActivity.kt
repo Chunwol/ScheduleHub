@@ -130,8 +130,13 @@ class ScheduleDetailActivity : AppCompatActivity() {
         val url = raw.trim()
         if (url.isEmpty()) return
         val uri = Uri.parse(if (url.contains("://")) url else "https://$url")
+        // 포스터·QR에서 읽은 글이나 직접 입력한 글이라 intent://, file:// 같은 스킴이 올 수 있다. 웹 주소만 연다
+        if (uri.scheme?.lowercase() !in setOf("http", "https")) {
+            toast("링크를 열 수 없어요.")
+            return
+        }
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (e: Exception) {
             toast("링크를 열 수 없어요.")
         }
