@@ -70,7 +70,7 @@
                 android:layout_marginTop="5dp"
                 android:text="2026.11.09"
                 android:textColor="#8A8A8A"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:maxLines="1" />
 
             <TextView
@@ -80,7 +80,7 @@
                 android:layout_marginTop="3dp"
                 android:text="카테고리"
                 android:textColor="#9A9A9A"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
 
         </LinearLayout>
 
@@ -96,7 +96,7 @@
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
             android:text="예정"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/state_upcoming"
             android:background="@drawable/bg_status_chip" />

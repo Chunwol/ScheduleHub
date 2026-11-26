@@ -386,6 +386,7 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_detail_card"
                     android:padding="12dp"
+                    android:drawablePadding="8dp"
                     android:textColor="#555555"
                     android:textSize="12sp"
                     android:visibility="gone" />
@@ -562,7 +563,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:text="인식한 원문 보기"
-                    android:textColor="#78B3DC"
+                    android:textColor="@color/primary_strong"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>

@@ -197,7 +197,7 @@ class ScheduleListFragment : Fragment() {
         parentFragmentManager.setFragmentResultListener("scheduleSearch", viewLifecycleOwner) { _, _ ->
             val show = binding.searchBar.visibility == View.GONE
             binding.searchBar.visibility = if (show) View.VISIBLE else View.GONE
-            if (!show) binding.editSearch.setText("")
+            if (show) binding.editSearch.focusAndShowKeyboard() else binding.editSearch.setText("")
         }
 
         binding.editSearch.setOnEditorActionListener {

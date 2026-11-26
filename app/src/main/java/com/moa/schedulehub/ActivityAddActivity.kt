@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -26,6 +27,7 @@ class ActivityAddActivity : AppCompatActivity() {
 
     private var saving = false
     private var filled = false
+    private var dirty = false
 
     private val editId by lazy { intent.getLongExtra("activityId", 0L) }
 
@@ -52,7 +54,10 @@ class ActivityAddActivity : AppCompatActivity() {
         )
         binding.spinnerCategory.adapter = adapter
 
-        binding.btnBack.setOnClickListener { finish() }
+        guardLeave(binding.btnBack) { dirty }
+        listOf(binding.editTitle, binding.editPlace, binding.editMemo).forEach {
+            it.doAfterTextChanged { dirty = true }
+        }
         binding.btnAdd.setOnClickListener { saveActivity() }
 
         lifecycleScope.launch {
@@ -65,6 +70,7 @@ class ActivityAddActivity : AppCompatActivity() {
                     binding.editPlace.setText(current.place.orEmpty())
                     binding.editMemo.setText(current.memo)
                     binding.spinnerCategory.setSelection(categories.indexOf(current.category))
+                    dirty = false
                 }
             }
         }

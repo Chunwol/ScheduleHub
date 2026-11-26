@@ -123,12 +123,9 @@ class ActivityListFragment : Fragment() {
             "activitySearch",
             viewLifecycleOwner
         ) { _, _ ->
-            binding.editSearch.visibility =
-                if (binding.editSearch.visibility == View.GONE) {
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
+            val show = binding.editSearch.visibility == View.GONE
+            binding.editSearch.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) binding.editSearch.focusAndShowKeyboard() else binding.editSearch.setText("")
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -163,10 +160,10 @@ class ActivityListFragment : Fragment() {
         }
 
         binding.textEmpty.text =
-            if (status == ActivityStatus.ACTIVE) {
-                "진행 중인 활동이 없습니다."
-            } else {
-                "완료된 활동이 없습니다."
+            when {
+                query.isNotBlank() -> "검색 결과가 없습니다."
+                status == ActivityStatus.ACTIVE -> "진행 중인 활동이 없습니다."
+                else -> "완료된 활동이 없습니다."
             }
 
         val blue = Color.parseColor("#78B3DC")

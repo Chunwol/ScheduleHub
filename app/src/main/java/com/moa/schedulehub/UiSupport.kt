@@ -95,9 +95,35 @@ fun Activity.padForSystemBars() {
     val content = findViewById<View>(android.R.id.content)
     ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+        v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
         insets
     }
+}
+
+fun View.focusAndShowKeyboard() {
+    requestFocus()
+    post {
+        val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        manager.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+}
+
+fun androidx.appcompat.app.AppCompatActivity.guardLeave(backButton: View, hasChanges: () -> Boolean) {
+    val back = object : androidx.activity.OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (!hasChanges()) return finish()
+            androidx.appcompat.app.AlertDialog.Builder(this@guardLeave)
+                .setTitle("나갈까요?")
+                .setMessage("입력한 내용이 저장되지 않고 사라져요.")
+                .setNegativeButton("계속 작성", null)
+                .setPositiveButton("나가기") { _, _ -> finish() }
+                .create()
+                .showRounded()
+        }
+    }
+    onBackPressedDispatcher.addCallback(this, back)
+    backButton.setOnClickListener { back.handleOnBackPressed() }
 }
 
 fun TextView.showPhase(phase: EventPhase) {

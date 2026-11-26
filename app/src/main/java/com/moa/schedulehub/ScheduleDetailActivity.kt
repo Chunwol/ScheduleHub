@@ -2,13 +2,10 @@ package com.moa.schedulehub
 
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -72,10 +69,13 @@ class ScheduleDetailActivity : AppCompatActivity() {
         textStart.text = "시작: " + event.startAt?.withOptionalTime(event.timeSpecified).orEmpty()
         textEnd.text = "종료: " + event.endAt?.withOptionalTime(event.endTimeSpecified).orEmpty()
 
+        textEnd.visibility = if (event.endAt == null) android.view.View.GONE else android.view.View.VISIBLE
         textPlace.text = "장소: " + event.place.orEmpty()
         textPlace.visibility = if (event.place.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         textUrl.text = "URL: " + event.link.orEmpty()
         textUrl.visibility = if (event.link.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+
+        textUrl.setOnClickListener { openLink(event.link.orEmpty()) }
         textMemo.text = "메모: " + event.memo.orEmpty()
         textMemo.visibility = if (event.memo.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         textAlarm.text = "알림: " + if (event.reminders.isEmpty()) "알림 없음"
@@ -94,48 +94,43 @@ class ScheduleDetailActivity : AppCompatActivity() {
     }
 
     private fun showMenu() {
-        val menu = PopupMenu(this, binding.btnMenu, Gravity.END, 0, R.style.MoaPopupStyle)
-        menu.menuInflater.inflate(R.menu.menu_schedule, menu.menu)
-        if (hasSource) menu.menu.add(0, MENU_SOURCE, 0, "원본 보기")
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.menuAlarm -> startActivity(
+        val rows = mutableListOf(
+            MenuRow("알림 설정", android.R.drawable.ic_lock_idle_alarm) {
+                startActivity(
                     Intent(this, AlarmSettingsActivity::class.java).putExtra(ReminderContract.EXTRA_EVENT_ID, eventId)
                 )
-                R.id.menuDelete -> confirmDelete()
-                MENU_SOURCE -> startActivity(
+            }
+        )
+        if (hasSource) {
+            rows += MenuRow("원본 보기", android.R.drawable.ic_menu_gallery) {
+                startActivity(
                     Intent(this, SourceViewActivity::class.java).putExtra(ReminderContract.EXTRA_EVENT_ID, eventId)
                 )
             }
-            true
         }
-        menu.show()
+        rows += MenuRow("삭제", android.R.drawable.ic_menu_delete, Color.rgb(227, 78, 78)) { confirmDelete() }
+        showPopupMenu(binding.btnMenu, rows)
     }
 
     private fun confirmDelete() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("정말 삭제하시겠습니까?")
-            .setMessage("삭제된 데이터는 되돌릴 수 없습니다.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("확인") { _, _ ->
-                lifecycleScope.launch {
-                    val error = viewModel.runWrite { deleteEvent(eventId) }
-                    toast(error ?: "삭제되었습니다.")
-                    if (error == null) finish()
-                }
+        showDeleteConfirm("이 일정이 삭제되며 되돌릴 수 없습니다.") {
+            lifecycleScope.launch {
+                val error = viewModel.runWrite { deleteEvent(eventId) }
+                toast(error ?: "삭제되었습니다.")
+                if (error == null) finish()
             }
-            .create()
-        dialog.show()
-        dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = 16f * resources.displayMetrics.density
-        })
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.DKGRAY)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(227, 78, 78))
+        }
     }
 
-    private companion object {
-        const val MENU_SOURCE = 1001
+    private fun openLink(raw: String) {
+        val url = raw.trim()
+        if (url.isEmpty()) return
+        val uri = Uri.parse(if (url.contains("://")) url else "https://$url")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: Exception) {
+            toast("링크를 열 수 없어요.")
+        }
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()

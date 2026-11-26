@@ -90,7 +90,9 @@ class ImportActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
             insets
         }
 
@@ -117,9 +119,11 @@ class ImportActivity : AppCompatActivity() {
 
         binding.textNotice.maxLines = 1
         binding.textNotice.ellipsize = android.text.TextUtils.TruncateAt.END
+        showNoticeArrow()
         binding.textNotice.setOnClickListener {
             val open = binding.textNotice.maxLines == 1
             binding.textNotice.maxLines = if (open) Int.MAX_VALUE else 1
+            showNoticeArrow()
         }
         if (singleMode) applySingleLayout()
 
@@ -214,8 +218,30 @@ class ImportActivity : AppCompatActivity() {
             .addOnFailureListener { toast("문서 스캐너를 열 수 없어요."); if (startedFromSheet) finish() }
     }
 
+    private fun showNoticeArrow() {
+        val open = binding.textNotice.maxLines != 1
+        binding.textNotice.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more, 0
+        )
+    }
+
     private fun goBack() {
         val state = viewModel.state.value
+
+        if (state.stage == 1 && !state.working) {
+            AlertDialog.Builder(this)
+                .setTitle("나갈까요?")
+                .setMessage("인식한 내용이 저장되지 않고 사라져요.")
+                .setNegativeButton("계속 확인", null)
+                .setPositiveButton("나가기") { _, _ -> leave(state) }
+                .create()
+                .showRounded()
+            return
+        }
+        leave(state)
+    }
+
+    private fun leave(state: ImportState) {
         when {
             startedFromSheet && !showText -> finish()
             state.working || state.stage == 1 -> viewModel.back()
@@ -342,6 +368,9 @@ class ImportActivity : AppCompatActivity() {
             .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     }
 
+    private fun targetFolder(state: ImportState): ActivityFolder? =
+        if (state.destination == Destination.EXISTING) existingActivities.firstOrNull { it.id == state.activityId } else null
+
     private var prefillPlace = ""
     private var prefillMemo = ""
 
@@ -361,8 +390,12 @@ class ImportActivity : AppCompatActivity() {
         binding.labelTitle.text = if (newActivity) "활동 이름" else "자료 이름"
         val title = if (newActivity) state.activityTitle else state.title
         if (!binding.editTitle.hasFocus() && binding.editTitle.text.toString() != title) binding.editTitle.setText(title)
-        if (binding.spinnerCategory.selectedItemPosition != state.category.ordinal) {
-            binding.spinnerCategory.setSelection(state.category.ordinal)
+
+        val target = targetFolder(state)
+        val shownCategory = target?.category ?: state.category
+        binding.spinnerCategory.isEnabled = target == null
+        if (binding.spinnerCategory.selectedItemPosition != shownCategory.ordinal) {
+            binding.spinnerCategory.setSelection(shownCategory.ordinal)
         }
         if (binding.editLink.text.isBlank() && !state.link.isNullOrBlank()) binding.editLink.setText(state.link)
 
@@ -398,7 +431,21 @@ class ImportActivity : AppCompatActivity() {
     private fun rowView(index: Int, row: ImportRow): View {
         val b = ItemImportEventBinding.inflate(LayoutInflater.from(this), binding.rowsContainer, false)
         val event = row.event
-        b.textLabel.text = if (singleMode) "일정" else "일정 ${index + 1}"
+
+        val autoExcluded = !row.selected && !row.edited
+        val label = if (singleMode) "일정" else "일정 ${index + 1}"
+        b.textLabel.text = if (autoExcluded) {
+            android.text.SpannableStringBuilder(label).apply {
+                val start = length
+                append("\n불확실해서 뺐어요. 맞으면 '다시 포함'을 누르세요.")
+                val flag = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), start, length, flag)
+                setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, flag)
+                setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.parseColor("#B26A00")), start, length, flag)
+            }
+        } else {
+            label
+        }
         if (singleMode) {
 
             b.rowHeader.visibility = View.GONE
@@ -410,7 +457,7 @@ class ImportActivity : AppCompatActivity() {
             b.root.setPadding(0, 0, 0, 0)
             (b.root.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 0
         }
-        b.btnRemove.text = if (row.selected) "🗑" else "↩ 다시 포함"
+        b.btnRemove.text = if (row.selected) "삭제" else "다시 포함"
         b.root.alpha = if (row.selected) 1f else 0.45f
         b.editEventTitle.setText(event.title)
         b.editStartDate.setText(event.startAt?.format(DATE_FORMAT).orEmpty())
@@ -504,13 +551,15 @@ class ImportActivity : AppCompatActivity() {
 
         val placeEdited = place != null && place != prefillPlace
         val memoEdited = memo != null && memo != prefillMemo
+
+        val category = targetFolder(state)?.category ?: state.category
         picked.forEach { (index, row) ->
             val e = row.event
             viewModel.revise(index, e.copy(
                 place = if (placeEdited) place else e.place ?: place,
                 link = e.link ?: link,
                 memo = if (memoEdited) memo else e.memo ?: memo,
-                category = state.category,
+                category = category,
             ))
         }
         lifecycleScope.launch {

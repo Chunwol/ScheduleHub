@@ -54,20 +54,34 @@
             android:layout_height="1dp"
             android:background="#E5E8EB" />
 
+        <TextView
+            android:id="@+id/textEventTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginTop="20dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#222222"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginTop="16dp"
             android:orientation="vertical"
-            android:padding="18dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:background="@drawable/bg_detail_card">
 
             <Switch
                 android:id="@+id/switchAlarm"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="56dp"
                 android:text="알림"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -79,8 +93,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:layout_marginTop="16dp"
             android:orientation="vertical"
             android:background="@drawable/bg_detail_card"
@@ -102,78 +116,78 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="12dp"
-                android:text="일정 시작 전에 알림을 받을 시간을 선택해 주세요."
+                android:text="알림을 받을 시간을 모두 골라 주세요. 여러 개를 고를 수 있어요."
                 android:textSize="12sp"
                 android:textColor="#999999" />
 
-            <RadioGroup
+            <LinearLayout
                 android:id="@+id/groupAlarm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <RadioButton
-                    android:id="@+id/radio10"
+                <CheckBox
+                    android:id="@+id/checkStart"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
-                    android:text="10분 전"
-                    android:textColor="#333333"
-                    android:textSize="14sp" />
-
-                <RadioButton
-                    android:id="@+id/radio30"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
-                    android:text="30분 전"
-                    android:textColor="#333333"
-                    android:textSize="14sp" />
-
-                <RadioButton
-                    android:id="@+id/radioHour"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
-                    android:text="1시간 전"
-                    android:textColor="#333333"
-                    android:textSize="14sp" />
-
-                <RadioButton
-                    android:id="@+id/radioDay"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
-                    android:text="1일 전"
-                    android:textColor="#333333"
-                    android:textSize="14sp" />
-
-                <RadioButton
-                    android:id="@+id/radioStart"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
+                    app:buttonTint="@color/primary_strong"
                     android:text="일정 시작 시간"
                     android:textColor="#333333"
                     android:textSize="14sp" />
 
-                <RadioButton
-                    android:id="@+id/radioThreeDays"
+                <CheckBox
+                    android:id="@+id/check10"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:gravity="center_vertical"
-                    android:buttonTint="#78B3DC"
+                    app:buttonTint="@color/primary_strong"
+                    android:text="10분 전"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <CheckBox
+                    android:id="@+id/check30"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:gravity="center_vertical"
+                    app:buttonTint="@color/primary_strong"
+                    android:text="30분 전"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <CheckBox
+                    android:id="@+id/checkHour"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:gravity="center_vertical"
+                    app:buttonTint="@color/primary_strong"
+                    android:text="1시간 전"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <CheckBox
+                    android:id="@+id/checkDay"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:gravity="center_vertical"
+                    app:buttonTint="@color/primary_strong"
+                    android:text="1일 전"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <CheckBox
+                    android:id="@+id/checkThreeDays"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:gravity="center_vertical"
+                    app:buttonTint="@color/primary_strong"
                     android:text="3일 전"
                     android:textColor="#333333"
                     android:textSize="14sp" />
 
-            </RadioGroup>
+            </LinearLayout>
 
         </LinearLayout>
 

@@ -8,8 +8,8 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.moa.schedulehub.core.model.ActivitySummary
 import com.moa.schedulehub.core.model.ScheduleEvent
+import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.databinding.ItemActivityBinding
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -19,8 +19,12 @@ class ActivityAdapter(
     var onLongClick: (ActivitySummary) -> Unit = {}
     private var list = listOf<ActivitySummary>()
     private var events = listOf<ScheduleEvent>()
-    private val dateFormat = DateTimeFormatter.ofPattern(
+    private val dateTimeFormat = DateTimeFormatter.ofPattern(
         "M.d(E) HH:mm",
+        Locale.KOREAN
+    )
+    private val dateFormat = DateTimeFormatter.ofPattern(
+        "M.d(E)",
         Locale.KOREAN
     )
 
@@ -77,16 +81,17 @@ class ActivityAdapter(
             it.activityId == item.activity.id &&
                     it.startAt != null
         }
-        val now = LocalDateTime.now()
 
-        val nextEvent = activityEvents
-            .filter { it.startAt?.isBefore(now) == false }
+        val upcoming = activityEvents
+            .filter { !it.phase().isFinished }
             .minByOrNull { it.startAt!! }
-            ?: activityEvents.maxByOrNull { it.startAt!! }
+        val nextEvent = upcoming ?: activityEvents.maxByOrNull { it.startAt!! }
 
         if (nextEvent != null) {
-            binding.textNextSchedule.text =
-                "${nextEvent.title} ${nextEvent.startAt!!.format(dateFormat)}"
+            val start = nextEvent.startAt!!
+            val whenText = start.format(if (nextEvent.timeSpecified) dateTimeFormat else dateFormat)
+            val prefix = if (upcoming == null) "지난 일정 · " else ""
+            binding.textNextSchedule.text = "$prefix$whenText · ${nextEvent.title}"
 
             binding.textNextSchedule.visibility = View.VISIBLE
         } else {

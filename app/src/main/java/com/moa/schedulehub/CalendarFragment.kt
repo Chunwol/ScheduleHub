@@ -106,14 +106,20 @@ class CalendarFragment : Fragment() {
         binding.YM.setOnClickListener {
             val dialogBinding = DatePickerBinding.inflate(layoutInflater)
             dialogBinding.datePicker.updateDate(selectDay.year, selectDay.monthValue - 1, selectDay.dayOfMonth)
-            val dialog = AlertDialog.Builder(requireContext()).setView(dialogBinding.root).create()
-            dialog.setOnDismissListener {
-                viewModel.selectDate(
-                    LocalDate.of(dialogBinding.datePicker.year, dialogBinding.datePicker.month + 1, dialogBinding.datePicker.dayOfMonth)
-                )
-            }
-            dialog.show()
+
+            AlertDialog.Builder(requireContext())
+                .setView(dialogBinding.root)
+                .setNegativeButton("취소", null)
+                .setPositiveButton("확인") { _, _ ->
+                    viewModel.selectDate(
+                        LocalDate.of(dialogBinding.datePicker.year, dialogBinding.datePicker.month + 1, dialogBinding.datePicker.dayOfMonth)
+                    )
+                }
+                .create()
+                .showRounded()
         }
+
+        binding.btnToday.setOnClickListener { viewModel.selectDate(LocalDate.now()) }
 
         val swipe = android.view.GestureDetector(requireContext(), object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
@@ -164,6 +170,7 @@ class CalendarFragment : Fragment() {
         if (binding.calendarView.findFirstVisibleMonth()?.yearMonth != month) binding.calendarView.scrollToMonth(month)
         binding.calendarView.notifyCalendarChanged()
 
+        binding.btnToday.visibility = if (selectDay == LocalDate.now()) View.GONE else View.VISIBLE
         binding.selectedDate.text = selectDay.format(DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREA))
         val events = state.selectedEvents
         adapter.submit(events)

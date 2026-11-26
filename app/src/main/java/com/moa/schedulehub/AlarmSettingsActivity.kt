@@ -2,6 +2,7 @@ package com.moa.schedulehub
 
 import android.os.Bundle
 import android.view.View
+import android.widget.CheckBox
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -20,17 +21,18 @@ class AlarmSettingsActivity : AppCompatActivity() {
         WorkspaceFactory(application)
     }
 
-    private fun getMinutes(id: Int): Int {
-        return when (id) {
-            R.id.radioStart -> 0
-            R.id.radio10 -> 10
-            R.id.radio30 -> 30
-            R.id.radioHour -> 60
-            R.id.radioDay -> 1440
-            R.id.radioThreeDays -> 4320
-            else -> 0
-        }
+    private val options: List<Pair<CheckBox, Int>> by lazy {
+        listOf(
+            binding.checkStart to 0,
+            binding.check10 to 10,
+            binding.check30 to 30,
+            binding.checkHour to 60,
+            binding.checkDay to 1440,
+            binding.checkThreeDays to 4320,
+        )
     }
+
+    private var otherMinutes = emptyList<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +51,9 @@ class AlarmSettingsActivity : AppCompatActivity() {
         binding.switchAlarm.setOnCheckedChangeListener { _, checked ->
             binding.groupAlarm.visibility =
                 if (checked) View.VISIBLE else View.GONE
+            if (checked && otherMinutes.isEmpty() && options.none { it.first.isChecked }) {
+                binding.checkStart.isChecked = true
+            }
         }
 
         lifecycleScope.launch {
@@ -56,32 +61,17 @@ class AlarmSettingsActivity : AppCompatActivity() {
                 state.workspace.events.any { it.id == eventId }
             }.workspace.events.first { it.id == eventId }
 
-            val current = event.reminders.firstOrNull {
-                it == 0 || it == 10 || it == 30 ||
-                        it == 60 || it == 1440 || it == 4320
+            binding.textEventTitle.text = event.title
+
+            val saved = event.reminders.toSet()
+            otherMinutes = event.reminders.filter { minutes ->
+                options.none { it.second == minutes }
             }
 
-            binding.switchAlarm.isChecked =
-                event.reminders.isNotEmpty()
-
+            options.forEach { (box, minutes) -> box.isChecked = minutes in saved }
+            binding.switchAlarm.isChecked = saved.isNotEmpty()
             binding.groupAlarm.visibility =
-                if (event.reminders.isNotEmpty()) {
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
-
-            val radioId = when (current) {
-                0 -> R.id.radioStart
-                10 -> R.id.radio10
-                30 -> R.id.radio30
-                60 -> R.id.radioHour
-                1440 -> R.id.radioDay
-                4320 -> R.id.radioThreeDays
-                else -> R.id.radioStart
-            }
-
-            binding.groupAlarm.check(radioId)
+                if (saved.isNotEmpty()) View.VISIBLE else View.GONE
         }
 
         binding.btnSave.setOnClickListener {
@@ -89,12 +79,15 @@ class AlarmSettingsActivity : AppCompatActivity() {
                 if (!binding.switchAlarm.isChecked) {
                     emptyList()
                 } else {
-                    listOf(
-                        getMinutes(
-                            binding.groupAlarm.checkedRadioButtonId
-                        )
-                    )
+                    (options.filter { it.first.isChecked }.map { it.second } + otherMinutes)
+                        .distinct()
+                        .sortedDescending()
                 }
+
+            if (binding.switchAlarm.isChecked && minutes.isEmpty()) {
+                toast("알림 시간을 하나 이상 선택하세요.")
+                return@setOnClickListener
+            }
 
             binding.btnSave.isEnabled = false
 

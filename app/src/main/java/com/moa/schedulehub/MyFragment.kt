@@ -132,16 +132,16 @@ class MyFragment : Fragment() {
         )
 
         binding.textLegendActive.text =
-            "진행 중 $active (${percent(active, stats.total)}%)"
+            "진행 중 ${percent(active, stats.total)}%"
 
         binding.textLegendDeadline.text =
-            "종료 $ended (${percent(ended, stats.total)}%)"
+            "종료 ${percent(ended, stats.total)}%"
 
         binding.textLegendCompleted.text =
-            "완료 $completed (${percent(completed, stats.total)}%)"
+            "완료 ${percent(completed, stats.total)}%"
 
         binding.textLegendUpcoming.text =
-            "예정 $upcoming (${percent(upcoming, stats.total)}%)"
+            "예정 ${percent(upcoming, stats.total)}%"
 
         showCategories(stats)
     }
