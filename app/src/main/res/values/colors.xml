@@ -9,8 +9,8 @@
     <color name="card_border">#E5E5E5</color>
 
     <!-- 일정 상태 색: 글자(state_*)는 진한 톤, 배지 배경(state_*_bg)은 같은 계열의 연한 톤. 마이페이지 통계와 같은 계열이다 -->
-    <color name="state_upcoming">#9A7B00</color>
-    <color name="state_upcoming_bg">#F8EDB5</color>
+    <color name="state_upcoming">#565658</color>
+    <color name="state_upcoming_bg">#E5EAF0</color>
     <color name="state_ongoing">#1E8E6E</color>
     <color name="state_ongoing_bg">#D8F4EC</color>
     <color name="state_ended">#C2574F</color>
