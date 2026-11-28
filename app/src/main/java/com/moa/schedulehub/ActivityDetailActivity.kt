@@ -197,6 +197,22 @@ class ActivityDetailActivity : AppCompatActivity() {
 
         binding.textTitle.text = activity.title
         binding.textCategory.text = activity.category.label
+        val (backgroundColor, textColor) =
+        when (activity.category.label) {
+            "학교생활" -> "#C9D8ED" to "#405D86"
+            "공모전" -> "#F8EDB4" to "#8A7828"
+            "대회" -> "#FCE1C5" to "#99672F"
+            "취업" -> "#CDEEDC" to "#3C8160"
+            "동아리" -> "#E7DAFA" to "#805EB0"
+            else -> "#E8EAED" to "#666666"
+        }
+        
+        binding.textCategory.background =
+            rounded(Color.parseColor(backgroundColor), 20)
+        
+        binding.textCategory.setTextColor(
+            Color.parseColor(textColor)
+        )
         showStatus(activity.status)
 
         binding.textPlace.text =
