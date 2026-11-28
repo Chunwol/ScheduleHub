@@ -26,6 +26,19 @@
         app:layout_constraintTop_toBottomOf="@id/oneDay"
         app:layout_constraintStart_toStartOf="@id/oneDay"
         app:layout_constraintEnd_toEndOf="@id/oneDay" />
+    
+    <TextView
+        android:id="@+id/textPlanCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="9dp"
+        android:textColor="@color/gray"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/dayPlan"
+        app:layout_constraintStart_toStartOf="@id/oneDay"
+        app:layout_constraintEnd_toEndOf="@id/oneDay" />
 
     <View
         android:layout_width="0dp"
