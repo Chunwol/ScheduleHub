@@ -136,6 +136,7 @@ class CalendarFragment : Fragment() {
                 val start = e1 ?: return false
                 val dx = e2.x - start.x
                 val dy = e2.y - start.y
+                
                 if (kotlin.math.abs(dy) > kotlin.math.abs(dx) && kotlin.math.abs(dy) > 80 * resources.displayMetrics.density) {
                     if (dy < 0) { calendarSize(true) }
                     else if (!binding.yesSchedule.canScrollVertically(-1)) {
