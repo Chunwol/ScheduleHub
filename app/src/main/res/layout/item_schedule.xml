@@ -59,8 +59,9 @@
                 android:layout_height="wrap_content"
                 android:text="일정 제목"
                 android:textColor="#222222"
-                android:textSize="14sp"
-                android:textStyle="bold"
+                android:textSize="13dp"
+                android:fontFamily="@font/notosans_bold"
+                android:includeFontPadding="false"
                 android:maxLines="2"
                 android:ellipsize="end" />
 
@@ -68,20 +69,24 @@
                 android:id="@+id/textDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
                 android:text="2026.11.09"
                 android:textColor="#8A8A8A"
-                android:textSize="12sp"
-                android:maxLines="1" />
+                android:textSize="11dp"
+                android:maxLines="1"
+                android:fontFamily="@font/notosans_regular"
+                android:includeFontPadding="false"/>
 
             <TextView
                 android:id="@+id/textCategory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="1dp"
                 android:text="카테고리"
                 android:textColor="#9A9A9A"
-                android:textSize="11sp" />
+                android:textSize="11dp"
+                android:fontFamily="@font/notosans_regular"
+                android:includeFontPadding="false"/>
 
         </LinearLayout>
 
