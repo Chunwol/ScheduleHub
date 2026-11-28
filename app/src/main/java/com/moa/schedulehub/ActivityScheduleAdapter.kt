@@ -33,8 +33,8 @@ class ActivityScheduleViewHolder(
             ActivityDetailScheduleBefore.setImageResource(
                 if (finished) R.drawable.ac_schedule_after else R.drawable.ac_schedule_before
             )
-            ScheduleOneTitle.setTextColor(Color.parseColor(if (finished) "#555555" else "#000000"))
-            ScheduleOneDate.setTextColor(Color.parseColor(if (finished) "#777777" else "#000000"))
+            ScheduleOneTitle.setTextColor(Color.parseColor(if (finished) "#B5B5B5" else "#000000"))
+            ScheduleOneDate.setTextColor(Color.parseColor(if (finished) "#B5B5B5" else "#000000"))
 
             ScheduleOneDday.visibility = View.VISIBLE
             if (phase == EventPhase.UPCOMING && days != null && days >= 0) {
