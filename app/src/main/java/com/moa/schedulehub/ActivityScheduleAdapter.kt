@@ -35,8 +35,8 @@ class ActivityScheduleViewHolder(
             ActivityDetailScheduleBefore.setImageResource(
                 if (finished) R.drawable.ac_schedule_after else R.drawable.ac_schedule_before
             )
-            ScheduleOneTitle.setTextColor(Color.parseColor(if (finished) "#555555" else "#000000"))
-            ScheduleOneDate.setTextColor(Color.parseColor(if (finished) "#777777" else "#000000"))
+            ScheduleOneTitle.setTextColor(Color.parseColor(if (finished) "#B5B5B5" else "#000000"))
+            ScheduleOneDate.setTextColor(Color.parseColor(if (finished) "#B5B5B5" else "#000000"))
 
             // 상태 칩은 모든 줄에 하나씩 보인다. 시작 전은 D-n, 나머지(진행 중·종료·완료)는 상태 이름
             ScheduleOneDday.visibility = View.VISIBLE
