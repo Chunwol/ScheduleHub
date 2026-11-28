@@ -19,10 +19,11 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="90dp"
+        android:minHeight="75dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="14dp"
+        android:paddingHorizontal="15dp"
+        android:paddingVertical="8dp"
         android:background="@drawable/bg_schedule_item">
 
         <ImageView
@@ -44,7 +45,7 @@
                 android:id="@+id/textActivity"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
+                android:layout_marginBottom="3dp"
                 android:textColor="@color/primary_strong"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -67,7 +68,7 @@
                 android:id="@+id/textDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="1dp"
                 android:text="2026.11.09"
                 android:textColor="#8A8A8A"
                 android:textSize="12sp"
