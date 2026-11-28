@@ -50,7 +50,7 @@ class MyFragment : Fragment() {
     private val activeColor = Color.parseColor("#A5E3D2")
     private val endedColor = Color.parseColor("#D99E98")
     private val completedColor = Color.parseColor("#A2BBDD")
-    private val upcomingColor = Color.parseColor("#F5EDB4")
+    private val upcomingColor = Color.parseColor("#E5EAF0")
 
     override fun onCreateView(
         inflater: LayoutInflater,
