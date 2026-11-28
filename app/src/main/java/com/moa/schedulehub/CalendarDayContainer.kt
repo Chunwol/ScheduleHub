@@ -14,7 +14,14 @@ import java.time.LocalDate
 class CalendarDayContainer(
     private val binding: CalendarMainBinding
 ) : ViewContainer(binding.root) {
-    fun bind(data: CalendarDay, selectDay: LocalDate, dotColors: List<Int> = emptyList()) {
+    fun bind(data: CalendarDay, selectDay: LocalDate, dotColors: List<Int> = emptyList(), smallCalendar: Boolean = false) {
+        
+        // 캘린더 크기에 따라 날짜 칸 높이 변경
+        binding.root.layoutParams.height = ((if (smallCalendar) 45 else 68) * binding.root.resources.displayMetrics.density).toInt()
+        val size = ((if (smallCalendar) 28 else 34) * binding.root.resources.displayMetrics.density).toInt()
+        binding.oneDay.layoutParams.width = size
+        binding.oneDay.layoutParams.height = size
+        binding.dayPlan.layoutParams.height = ((if (smallCalendar) 13 else 16) * binding.root.resources.displayMetrics.density).toInt()
         //일만
         binding.oneDay.text = data.date.dayOfMonth.toString()
 
@@ -54,7 +61,7 @@ class CalendarDayContainer(
 
             binding.textPlanCount.text = "+${remainderCount}"
             binding.textPlanCount.visibility =
-                if (remainderCount > 0) View.VISIBLE else View.GONE
+                if (remainderCount > 0 && !smallCalendar) View.VISIBLE else View.GONE
         }
     }
 }
