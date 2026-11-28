@@ -87,7 +87,7 @@ class CalendarFragment : Fragment() {
             override fun create(view: View): CalendarDayContainer = CalendarDayContainer(CalendarMainBinding.bind(view))
 
             override fun bind(container: CalendarDayContainer, data: CalendarDay) {
-                val colors = eventsByDate[data.date].orEmpty().map { it.category.pastel() }.distinct()
+                val colors = eventsByDate[data.date].orEmpty().map { it.category.pastel() }
                 container.bind(data, selectDay, colors)
                 // 날짜를 누르면 그 날짜를 선택한다
                 container.view.setOnClickListener {
