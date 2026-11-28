@@ -245,6 +245,8 @@ class CalendarFragment : Fragment() {
                 b.textActivity.text = "활동 · " + event.activityTitle.orEmpty()
                 b.textActivity.visibility = if (event.activityTitle.isNullOrBlank()) View.GONE else View.VISIBLE
                 b.textRange.text = event.rangeText()
+                b.textPlace.text = event.place.orEmpty()
+                b.rowPlace.visibility = if (event.place.isNullOrBlank()) View.GONE else View.VISIBLE
                 b.viewColor.background = GradientDrawable().apply {
                     cornerRadius = 10f * b.root.resources.displayMetrics.density
                     setColor(event.category.pastel())
