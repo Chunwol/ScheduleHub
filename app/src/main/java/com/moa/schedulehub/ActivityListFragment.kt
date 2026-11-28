@@ -264,7 +264,7 @@ class ActivityListFragment : Fragment() {
 
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    dp(40)
+                    dp(32)
                 ).apply {
                     marginEnd = dp(8)
                 }
