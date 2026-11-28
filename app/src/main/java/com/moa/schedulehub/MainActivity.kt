@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.fabAdd.visibility = View.VISIBLE
 
-        binding.titleRow.visibility = View.VISIBLE
+        binding.titleRow.visibility = if (position == 0) View.GONE else View.VISIBLE
 
         val on = android.graphics.Color.rgb(120, 179, 220)
         val off = android.graphics.Color.parseColor("#777777")
