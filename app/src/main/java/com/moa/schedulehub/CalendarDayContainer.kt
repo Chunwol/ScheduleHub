@@ -42,6 +42,7 @@ class CalendarDayContainer(
 
         // 일정이 있는 날은 분류 색 점을 보여 준다 (최대 3개)
         binding.dayPlan.removeAllViews()
+        binding.textPlanCount.visibility = View.GONE
         if (data.position == DayPosition.MonthDate) {
             val size = (6 * binding.root.resources.displayMetrics.density).toInt()
             dotColors.take(3).forEach { c ->
@@ -49,6 +50,11 @@ class CalendarDayContainer(
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c) }
                 }, LinearLayout.LayoutParams(size, size).apply { setMargins(size / 3, size / 2, size / 3, 0) })
             }
+            val remainderCount = dotColors.size - 3
+
+            binding.textPlanCount.text = "+${remainderCount}"
+            binding.textPlanCount.visibility =
+                if (remainderCount > 0) View.VISIBLE else View.GONE
         }
     }
 }
