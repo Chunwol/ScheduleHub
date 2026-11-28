@@ -44,7 +44,7 @@ class CalendarFragment : Fragment() {
         ViewModelProvider(requireActivity(), WorkspaceFactory(requireActivity().application))[WorkspaceViewModel::class.java]
     }
     private lateinit var adapter: EventAdapter
-
+    private var smallCalendar = false
     private var selectDay: LocalDate = LocalDate.now()
     private var eventsByDate: Map<LocalDate, List<ScheduleEvent>> = emptyMap()
 
@@ -88,7 +88,7 @@ class CalendarFragment : Fragment() {
 
             override fun bind(container: CalendarDayContainer, data: CalendarDay) {
                 val colors = eventsByDate[data.date].orEmpty().map { it.category.pastel() }
-                container.bind(data, selectDay, colors)
+                container.bind(data, selectDay, colors, smallCalendar)
                 // 날짜를 누르면 그 날짜를 선택한다
                 container.view.setOnClickListener {
                     if (data.position == DayPosition.MonthDate) viewModel.selectDate(data.date)
@@ -136,9 +136,17 @@ class CalendarFragment : Fragment() {
                 val start = e1 ?: return false
                 val dx = e2.x - start.x
                 val dy = e2.y - start.y
+                if (kotlin.math.abs(dy) > kotlin.math.abs(dx) && kotlin.math.abs(dy) > 80 * resources.displayMetrics.density) {
+                    if (dy < 0) { calendarSize(true) }
+                    else if (!binding.yesSchedule.canScrollVertically(-1)) {
+                        calendarSize(false)
+                    }
+                    return true
+                }
                 if (kotlin.math.abs(dx) < 80 * resources.displayMetrics.density || kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.5f) return false
                 viewModel.selectDate(selectDay.plusDays(if (dx < 0) 1 else -1))
                 return true
+
             }
         })
         binding.yesSchedule.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
@@ -160,6 +168,15 @@ class CalendarFragment : Fragment() {
         }
     }
 
+    // 캘린더 늘리고 줄이는거
+    private fun calendarSize(small: Boolean) {
+        //줄였어?
+        if (smallCalendar == small) return
+        smallCalendar = small
+        //다시 캘린더 그림
+        binding.calendarView.notifyCalendarChanged()
+        binding.calendarView.requestLayout()
+    }
     private fun moveMonth(offset: Long) {
         val shown = binding.calendarView.findFirstVisibleMonth()?.yearMonth ?: YearMonth.from(selectDay)
         val target = shown.plusMonths(offset)
