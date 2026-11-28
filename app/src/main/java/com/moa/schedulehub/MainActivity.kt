@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         binding.fabAdd.visibility = View.VISIBLE
 
         // 공통 상단바는 모든 탭에서 표시
-        binding.titleRow.visibility = View.VISIBLE
+        binding.titleRow.visibility = if (position == 0) View.GONE else View.VISIBLE
 
 
         /*
