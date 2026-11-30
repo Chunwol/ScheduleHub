@@ -33,18 +33,10 @@ internal class WorkManagerReminderScheduler(private val context: Context) : Remi
 
     /** 마지막으로 예약한 내용. 바뀐 일정만 다시 건다 */
     private val scheduled = mutableMapOf<Long, String>()
-    private var firstSync = true
 
     @Synchronized
     override fun sync(events: List<ScheduleEvent>) {
         val now = LocalDateTime.now()
-
-        if (firstSync) {
-            // 앱을 새로 켰다. 지난 실행의 예약과 지금 목록이 어긋났을 수 있어 전부 다시 건다
-            workManager.cancelAllWorkByTag(TAG_ALL)
-            scheduled.clear()
-            firstSync = false
-        }
 
         val current = events.filter { it.needsReminder }.associateBy { it.id }
 
@@ -59,18 +51,16 @@ internal class WorkManagerReminderScheduler(private val context: Context) : Remi
             val signature = "${event.title}|${event.startAt}|${event.place}|${event.timeSpecified}|${event.reminders.sorted()}"
             if (scheduled[event.id] == signature) return@forEach
 
-            workManager.cancelAllWorkByTag(tagFor(event.id))
+            // 같은 이름의 예약만 갈아 끼운다. 태그로 모두 취소하면 예정 시각이 지나 아직 못 띄운 알림까지 사라진다.
+            // 날짜를 옮기거나 끈 옛 예약은 ReminderWorker 가 지금 일정과 비교해 스스로 건너뛴다
             ReminderPlan.of(event.startAt, now, event.timeSpecified, event.reminders).forEach { reminder ->
                 val delay = Duration.between(now, reminder.at).toMillis().coerceAtLeast(0)
                 val request = OneTimeWorkRequestBuilder<ReminderWorker>()
                     .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-                    .addTag(TAG_ALL)
                     .addTag(tagFor(event.id))
                     .setInputData(
                         workDataOf(
                             ReminderWorker.KEY_ID to event.id,
-                            ReminderWorker.KEY_TITLE to event.title,
-                            ReminderWorker.KEY_PLACE to event.place,
                             ReminderWorker.KEY_START to event.startAt?.toString(),
                             ReminderWorker.KEY_TIME_SPECIFIED to event.timeSpecified,
                             ReminderWorker.KEY_MINUTES to reminder.minutesBefore,
@@ -92,6 +82,5 @@ internal class WorkManagerReminderScheduler(private val context: Context) : Remi
 
     private companion object {
         const val TAG = "ReminderScheduler"
-        const val TAG_ALL = "reminder"
     }
 }

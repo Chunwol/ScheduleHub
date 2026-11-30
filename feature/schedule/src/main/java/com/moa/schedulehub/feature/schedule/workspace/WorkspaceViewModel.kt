@@ -6,6 +6,8 @@ import com.moa.schedulehub.core.data.EventRepository
 import com.moa.schedulehub.core.data.WorkspaceRepository
 import com.moa.schedulehub.core.model.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -18,6 +20,8 @@ import java.time.YearMonth
 /** 캘린더/활동 화면은 이 상태를 읽고 아래 이벤트만 호출한다. */
 data class WorkspaceState(
     val workspace: Workspace = Workspace(),
+    /** 저장소를 한 번이라도 읽었는지. 아직 안 읽은 것과 지워져서 없는 것을 구분한다 */
+    val loaded: Boolean = false,
     val month: YearMonth = YearMonth.now(),
     val selectedDate: LocalDate = LocalDate.now(),
     val query: String = "",
@@ -71,7 +75,7 @@ class WorkspaceViewModel(
     init {
         viewModelScope.launch {
             repository.observe().catch { error -> mutable.update { it.copy(error = error.message ?: "일정을 읽지 못했어요") } }
-                .collect { workspace -> mutable.update { it.copy(workspace = workspace) } }
+                .collect { workspace -> mutable.update { it.copy(workspace = workspace, loaded = true) } }
         }
     }
 
@@ -133,12 +137,17 @@ class WorkspaceViewModel(
         events.save(event.copy(reminders = ReminderOptions.normalize(minutesBefore)))
     }
 
-    private fun write(action: suspend () -> Unit) = viewModelScope.launch {
+    /** 결과는 성공하면 null, 실패하면 오류 문구. 화면이 state.error 를 먼저 지워도 성공으로 오해하지 않게 직접 돌려준다 */
+    private fun write(action: suspend () -> Unit): Deferred<String?> = viewModelScope.async {
         writes.withLock {
             mutable.update { it.copy(saving = true, error = null) }
-            try { action() }
+            try { action(); null }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { mutable.update { it.copy(error = error.message ?: "저장하지 못했어요") } }
+            catch (error: Exception) {
+                val message = error.message ?: "저장하지 못했어요"
+                mutable.update { it.copy(error = message) }
+                message
+            }
             finally { mutable.update { it.copy(saving = false) } }
         }
     }

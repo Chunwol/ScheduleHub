@@ -12,6 +12,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.moa.schedulehub.core.model.ActivityStatus
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.reminder.ReminderContract
@@ -65,7 +66,7 @@ class ScheduleEditActivity : AppCompatActivity() {
         }
 
         // 입력하다 만 내용이 있으면 나가기 전에 한 번 묻는다
-        guardLeave(binding.btnBack) { dirty }
+        guardLeave(binding.btnBack) { dirty || selectionChanged() }
         listOf(binding.editTitle, binding.editPlace, binding.editUrl, binding.editMemo).forEach {
             it.doAfterTextChanged { dirty = true }
         }
@@ -127,6 +128,11 @@ class ScheduleEditActivity : AppCompatActivity() {
             )
         }
 
+        // 종료일·시간은 길게 눌러 지운다 (등록 화면과 같다)
+        binding.editStartTime.setOnLongClickListener { clearInputs(binding.editStartTime) }
+        binding.editEndTime.setOnLongClickListener { clearInputs(binding.editEndTime) }
+        binding.editEnd.setOnLongClickListener { clearInputs(binding.editEnd, binding.editEndTime) }
+
         binding.btnSave.setOnClickListener {
             save()
         }
@@ -139,6 +145,10 @@ class ScheduleEditActivity : AppCompatActivity() {
                         val event = state.workspace.events
                             .firstOrNull { it.id == eventId }
 
+                        if (event == null && state.loaded) {
+                            closeAsMissing("삭제된 일정이에요.")
+                            return@collect
+                        }
                         if (event != null) {
                             filled = true
                             existing = event
@@ -152,6 +162,21 @@ class ScheduleEditActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** 저장해 둔 일정과 고른 활동·카테고리가 달라졌는지 */
+    private fun selectionChanged(): Boolean {
+        val saved = existing ?: return false
+        return activityId != (saved.activityId ?: 0L) ||
+            (activityId == 0L && binding.spinnerCategory.selectedItemPosition != saved.category.ordinal)
+    }
+
+    private fun clearInputs(vararg inputs: EditText): Boolean {
+        if (inputs.all { it.text.isEmpty() }) return true
+        inputs.forEach { it.setText("") }
+        dirty = true
+        toast("지웠어요.")
+        return true
     }
 
     // 기존 일정 정보를 입력창에 표시
@@ -372,6 +397,9 @@ class ScheduleEditActivity : AppCompatActivity() {
             )
         }
 
+        // 고치는 중인데 원래 일정을 못 찾았으면 새 일정으로 저장하지 않는다
+        if (eventId != 0L && existing == null) return@with toast("일정을 찾을 수 없습니다.")
+
         // 새 일정의 알림은 알림 없음이 기본값
         val base = existing ?: ScheduleEvent(
             title = title,
@@ -401,6 +429,7 @@ class ScheduleEditActivity : AppCompatActivity() {
             category = category
         )
         btnSave.isEnabled = false
+        val reopens = activity?.status == ActivityStatus.COMPLETED && event.completedAt == null
 
         // 일정 저장 후 성공 또는 오류 메시지 표시
         lifecycleScope.launch {
@@ -408,13 +437,8 @@ class ScheduleEditActivity : AppCompatActivity() {
                 saveEvent(event)
             }
             if (error == null) {
-                toast(
-                    if (eventId == 0L) {
-                        "등록되었습니다."
-                    } else {
-                        "수정되었습니다."
-                    }
-                )
+                val done = if (eventId == 0L) "등록되었습니다." else "수정되었습니다."
+                toast(if (reopens) "$done 활동은 진행 중으로 바꿨어요." else done)
                 finish()
             } else {
                 btnSave.isEnabled = true

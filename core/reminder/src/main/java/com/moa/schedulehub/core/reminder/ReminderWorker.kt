@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.moa.schedulehub.core.model.EventFormats
+import com.moa.schedulehub.core.model.EventPhase
+import com.moa.schedulehub.core.model.phase
 import java.time.LocalDateTime
 
 /** 예약한 시각이 되면 알림을 띄운다 */
@@ -24,8 +26,6 @@ internal class ReminderWorker(
 
     override suspend fun doWork(): Result {
         val id = inputData.getLong(KEY_ID, 0L)
-        val title = inputData.getString(KEY_TITLE) ?: return Result.success()
-        val place = inputData.getString(KEY_PLACE)
         val start = inputData.getString(KEY_START)?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
         val minutes = inputData.getInt(KEY_MINUTES, -1)
         if (minutes < 0) return Result.success()
@@ -40,15 +40,21 @@ internal class ReminderWorker(
         // 날짜를 옮겼거나 그 알림을 끈 뒤라면 띄우지 않는다
         if (!current.needsReminder || current.startAt != start || start == null ||
             current.timeSpecified != scheduledTimeSpecified || minutes !in current.reminders) return Result.success()
+        // 폰이 꺼져 있는 등으로 늦어졌는데 일정까지 끝났으면 띄우지 않는다
+        val now = LocalDateTime.now()
+        if (current.phase(now) == EventPhase.ENDED) return Result.success()
         if (!canNotify(applicationContext)) return Result.success()
         ensureChannel(applicationContext)
 
         val ctx = applicationContext
         // "30분 뒤 시작 · 오후 2:00 · 공학관" 또는 "내일 · 하루 종일"
+        // 많이 늦었으면 "30분 뒤 시작" 같은 말이 틀리므로 늦은 알림이라고 적는다
+        val due = ReminderPlan.anchor(start, current.timeSpecified).minusMinutes(minutes.toLong())
         val body = listOfNotNull(
-            ReminderPlan.lead(start, current.timeSpecified, minutes),
+            if (now.isAfter(due.plusMinutes(LATE_MINUTES))) "늦게 도착한 알림"
+            else ReminderPlan.lead(start, current.timeSpecified, minutes),
             EventFormats.timeOrNull(start, current.timeSpecified) ?: ctx.getString(R.string.reminder_all_day),
-            place?.takeIf { it.isNotBlank() },
+            current.place?.takeIf { it.isNotBlank() },
         ).joinToString(" · ")
 
         // 눌렀을 때 상세 화면. 화면 클래스를 모르므로 약속한 액션으로 연다
@@ -63,9 +69,9 @@ internal class ReminderWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(ctx, ReminderContract.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_reminder)
-            .setContentTitle(title)
+            .setContentTitle(current.title)
             .setContentText(body)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -80,12 +86,10 @@ internal class ReminderWorker(
 
     companion object {
         const val KEY_ID = "id"
-        const val KEY_TITLE = "title"
-        const val KEY_PLACE = "place"
         const val KEY_START = "start"
         const val KEY_TIME_SPECIFIED = "time_specified"
         const val KEY_MINUTES = "minutes_before"
-        private const val CHANNEL_ID = "event_reminder"
+        private const val LATE_MINUTES = 10L
 
         fun canNotify(context: Context): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -95,10 +99,10 @@ internal class ReminderWorker(
 
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+            if (manager.getNotificationChannel(ReminderContract.CHANNEL_ID) != null) return
             manager.createNotificationChannel(
                 NotificationChannel(
-                    CHANNEL_ID,
+                    ReminderContract.CHANNEL_ID,
                     context.getString(R.string.reminder_channel_name),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply { description = context.getString(R.string.reminder_channel_desc) }

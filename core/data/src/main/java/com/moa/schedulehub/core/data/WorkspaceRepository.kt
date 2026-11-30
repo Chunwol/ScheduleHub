@@ -142,6 +142,11 @@ internal suspend fun ScheduleDatabase.writeEvent(
         event.id
     }
 
+    // 완료한 활동에 미완료 일정이 생기면 활동을 진행 중으로 되돌린다. 그대로 두면 일정이 목록·달력·알림에서 숨는다
+    if (event.activityId != null && event.completedAt == null) {
+        activityDao().setCompletedAt(event.activityId!!, null)
+    }
+
     eventDao().clearReminders(id)
 
     eventDao().insertReminders(

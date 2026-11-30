@@ -28,7 +28,7 @@ import com.moa.schedulehub.core.data.createWorkspaceRepository
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -47,11 +47,14 @@ class WorkspaceFactory(private val app: Application) : ViewModelProvider.Factory
  * 저장·삭제를 요청하고 끝날 때까지 기다린다. 성공하면 null, 실패하면 오류 문구를 돌려준다.
  * 화면을 바로 닫으면 ViewModel 이 정리되면서 저장이 취소될 수 있어서 끝난 뒤에 닫는다.
  */
-suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Job): String? {
-    clearError()
-    // 저장 중 표시(saving)가 켜지기 전에 먼저 읽으면 끝난 줄 알고 화면을 닫아 저장이 취소되므로, 작업 자체가 끝나길 기다린다
-    action().join()
-    return state.value.error
+suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Deferred<String?>): String? =
+    action().await()
+
+/** 보여 줄 대상이 지워졌으면 알려 주고 화면을 닫는다 */
+fun Activity.closeAsMissing(message: String) {
+    if (isFinishing) return
+    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    finish()
 }
 
 fun ScheduleEvent.dateText(): String = startAt?.format(DATE_FORMAT).orEmpty()

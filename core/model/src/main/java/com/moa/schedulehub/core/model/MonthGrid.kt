@@ -48,7 +48,7 @@ object MonthGrid {
      * 한 날 안에서는 시작 시각 순이다. 달력 칸의 점 순서와 그날 목록 순서가 달라지면 헷갈린다.
      *
      * 모집 기간처럼 한 달 넘게 걸친 일정이 달력 전체를 점으로 덮지 않게
-     * 시작일과 종료일이 [maxSpanDays] 일보다 더 벌어지면 시작일에만 표시한다.
+     * 시작일과 종료일이 [maxSpanDays] 일보다 더 벌어지면 시작일과 종료일(마감일)에만 표시한다.
      * 종료가 시작보다 앞서면 잘못 읽은 값으로 보고 시작일에만 둔다.
      */
     fun groupByDate(
@@ -60,12 +60,8 @@ object MonthGrid {
             val start = event.startAt?.toLocalDate() ?: return@forEach
             val end = event.endAt?.toLocalDate()?.takeIf { !it.isBefore(start) } ?: start
             val span = ChronoUnit.DAYS.between(start, end)
-            val last = if (span > maxSpanDays) start else end
-            var day = start
-            while (!day.isAfter(last)) {
-                result.getOrPut(day) { mutableListOf() } += event
-                day = day.plusDays(1)
-            }
+            val days = if (span > maxSpanDays) listOf(start, end) else (0..span).map { start.plusDays(it) }
+            days.forEach { result.getOrPut(it) { mutableListOf() } += event }
         }
         return result.mapValues { (_, dayEvents) -> dayEvents.sortedWith(byStart) }
     }

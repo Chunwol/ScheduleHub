@@ -9,4 +9,7 @@ package com.moa.schedulehub.core.reminder
 object ReminderContract {
     const val ACTION_OPEN_EVENT = "com.moa.schedulehub.action.OPEN_EVENT"
     const val EXTRA_EVENT_ID = "event_id"
+
+    /** 일정 알림 채널. 알림 설정 화면이 채널이 꺼졌는지 확인한다 */
+    const val CHANNEL_ID = "event_reminder"
 }
