@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -80,7 +81,12 @@ class ActivityListFragment : Fragment() {
                             .putExtra("activityId", item.activity.id)
                     )
                 },
-                onDelete = { viewModel.deleteActivity(item.activity.id) },
+                onDelete = {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val error = viewModel.runWrite { deleteActivity(item.activity.id) }
+                        Toast.makeText(requireContext(), error ?: "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 kind = "활동",
             )
         }

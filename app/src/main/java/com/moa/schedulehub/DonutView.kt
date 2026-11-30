@@ -19,7 +19,7 @@ class DonutView(
         Color.parseColor("#A5E3D2"),
         Color.parseColor("#D99E98"),
         Color.parseColor("#A2BBDD"),
-        Color.parseColor("#E5EAF0")
+        Color.parseColor("#C5CDD8")
     )
 
     private var values = listOf(0, 0, 0, 0)

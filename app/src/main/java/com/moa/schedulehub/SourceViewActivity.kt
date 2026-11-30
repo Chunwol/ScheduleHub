@@ -32,7 +32,10 @@ class SourceViewActivity : AppCompatActivity() {
                 viewModel.state.collect { state ->
                     val source = state.workspace.sources.firstOrNull { it.id == sourceId }
                     val event = state.workspace.events.firstOrNull { it.id == eventId }
-                    if (source == null && event == null) return@collect
+                    if (source == null && event == null) {
+                        if (state.loaded) closeAsMissing("원본 자료를 찾을 수 없어요.")
+                        return@collect
+                    }
                     val image = source?.imageUri ?: event?.imageUri
                     binding.imageSource.visibility = if (image.isNullOrBlank()) View.GONE else View.VISIBLE
                     if (!image.isNullOrBlank()) binding.imageSource.setImageURI(Uri.parse(image))

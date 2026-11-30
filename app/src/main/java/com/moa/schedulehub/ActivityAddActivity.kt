@@ -59,7 +59,10 @@ class ActivityAddActivity : AppCompatActivity() {
         )
         binding.spinnerCategory.adapter = adapter
 
-        guardLeave(binding.btnBack) { dirty }
+        guardLeave(binding.btnBack) {
+            val saved = viewModel.state.value.workspace.activities.firstOrNull { it.id == editId }
+            dirty || (filled && saved != null && binding.spinnerCategory.selectedItemPosition != saved.category.ordinal)
+        }
         listOf(binding.editTitle, binding.editPlace, binding.editMemo).forEach {
             it.doAfterTextChanged { dirty = true }
         }
@@ -69,7 +72,11 @@ class ActivityAddActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
                     if (filled) return@collect
-                    val current = state.workspace.activities.firstOrNull { it.id == editId } ?: return@collect
+                    val current = state.workspace.activities.firstOrNull { it.id == editId }
+                    if (current == null) {
+                        if (state.loaded) closeAsMissing("삭제된 활동이에요.")
+                        return@collect
+                    }
                     filled = true
                     binding.editTitle.setText(current.title)
                     binding.editPlace.setText(current.place.orEmpty())
@@ -107,8 +114,7 @@ class ActivityAddActivity : AppCompatActivity() {
         saving = true
         binding.btnAdd.isEnabled = false
         lifecycleScope.launch {
-            viewModel.saveActivity(activity).join()
-            val error = viewModel.state.value.error
+            val error = viewModel.runWrite { saveActivity(activity) }
             if (error == null) {
                 Toast.makeText(this@ActivityAddActivity, "수정되었습니다.", Toast.LENGTH_SHORT).show()
                 finish()

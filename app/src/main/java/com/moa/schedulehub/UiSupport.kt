@@ -28,7 +28,7 @@ import com.moa.schedulehub.core.data.createWorkspaceRepository
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.feature.schedule.ScheduleEntryPoint
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -42,11 +42,13 @@ class WorkspaceFactory(private val app: Application) : ViewModelProvider.Factory
         WorkspaceViewModel(createWorkspaceRepository(app), (app as ScheduleEntryPoint).eventRepository) as T
 }
 
-suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Job): String? {
-    clearError()
+suspend fun WorkspaceViewModel.runWrite(action: WorkspaceViewModel.() -> Deferred<String?>): String? =
+    action().await()
 
-    action().join()
-    return state.value.error
+fun Activity.closeAsMissing(message: String) {
+    if (isFinishing) return
+    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    finish()
 }
 
 fun ScheduleEvent.dateText(): String = startAt?.format(DATE_FORMAT).orEmpty()

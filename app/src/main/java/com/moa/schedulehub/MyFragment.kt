@@ -50,7 +50,7 @@ class MyFragment : Fragment() {
     private val activeColor = Color.parseColor("#A5E3D2")
     private val endedColor = Color.parseColor("#D99E98")
     private val completedColor = Color.parseColor("#A2BBDD")
-    private val upcomingColor = Color.parseColor("#E5EAF0")
+    private val upcomingColor = Color.parseColor("#C5CDD8")
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -92,6 +92,7 @@ class MyFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(
                 Lifecycle.State.STARTED
             ) {
+                viewModel.refreshTime()
                 viewModel.state.collect { state ->
                     val stats = state.workspace.monthStats(
                         month,
@@ -131,27 +132,23 @@ class MyFragment : Fragment() {
             listOf(active, ended, completed, upcoming)
         )
 
-        binding.textLegendActive.text =
-            "진행 중 ${percent(active, stats.total)}%"
-
-        binding.textLegendDeadline.text =
-            "종료 ${percent(ended, stats.total)}%"
-
-        binding.textLegendCompleted.text =
-            "완료 ${percent(completed, stats.total)}%"
-
-        binding.textLegendUpcoming.text =
-            "예정 ${percent(upcoming, stats.total)}%"
+        val ratios = percents(listOf(active, ended, completed, upcoming))
+        binding.textLegendActive.text = "진행 중 ${ratios[0]}%"
+        binding.textLegendDeadline.text = "종료 ${ratios[1]}%"
+        binding.textLegendCompleted.text = "완료 ${ratios[2]}%"
+        binding.textLegendUpcoming.text = "예정 ${ratios[3]}%"
 
         showCategories(stats)
     }
 
-    private fun percent(count: Int, total: Int): Int {
-        return if (total == 0) {
-            0
-        } else {
-            count * 100 / total
-        }
+    private fun percents(counts: List<Int>): List<Int> {
+        val total = counts.sum()
+        if (total == 0) return counts.map { 0 }
+        val result = counts.map { it * 100 / total }.toMutableList()
+        counts.indices.sortedByDescending { counts[it] * 100 % total }
+            .take(100 - result.sum())
+            .forEach { result[it]++ }
+        return result
     }
 
     private fun setLegendColors() {
@@ -178,11 +175,9 @@ class MyFragment : Fragment() {
     private fun showCategories(stats: MonthStats) {
         binding.layoutCategories.removeAllViews()
 
-        Category.entries.forEach { category ->
-            val count = stats.categories[category] ?: 0
-            val value = percent(count, stats.total)
-
-            addCategory(category, value)
+        val ratios = percents(Category.entries.map { stats.categories[it] ?: 0 })
+        Category.entries.forEachIndexed { index, category ->
+            addCategory(category, ratios[index])
         }
     }
 

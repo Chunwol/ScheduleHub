@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.moa.schedulehub.core.model.ActivityFolder
+import com.moa.schedulehub.core.model.ActivityStatus
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.databinding.ActivityImportBinding
@@ -57,6 +58,7 @@ class ImportActivity : AppCompatActivity() {
     private var building = false
     private var lastError: String? = null
     private var finished = false
+    private var reopensActivity = false
 
     private val startedFromSheet by lazy { intent.getStringExtra("importMethod") != null }
 
@@ -359,7 +361,7 @@ class ImportActivity : AppCompatActivity() {
         lastError = state.error
         if (state.saved && !finished) {
             finished = true
-            toast("등록되었습니다.")
+            toast(if (reopensActivity) "등록되었습니다. 활동은 진행 중으로 바꿨어요." else "등록되었습니다.")
             finish()
         }
     }
@@ -558,6 +560,7 @@ class ImportActivity : AppCompatActivity() {
         val memoEdited = memo != null && memo != prefillMemo
 
         val category = targetFolder(state)?.category ?: state.category
+        reopensActivity = targetFolder(state)?.status == ActivityStatus.COMPLETED && picked.isNotEmpty()
         picked.forEach { (index, row) ->
             val e = row.event
             viewModel.revise(index, e.copy(

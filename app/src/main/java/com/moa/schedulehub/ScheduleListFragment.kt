@@ -256,17 +256,17 @@ class ScheduleListFragment : Fragment() {
                 it.isVisible || it.phase(state.now).isFinished
             }
             .filter {
-                statusTab == null ||
-                        (statusTab!!.matches(it.phase(state.now)) &&
-                                !(statusTab == EventFilter.OPEN && it.phase(state.now) == EventPhase.ENDED))
+                statusTab?.matches(it.phase(state.now)) ?: true
             }
             .filter {
                 category == null || it.category == category
             }
-            .filter {
-                it.title.contains(query, ignoreCase = true)
+            .filter { event ->
+                listOf(event.title, event.activityTitle, event.place, event.memo)
+                    .any { it.orEmpty().contains(query, ignoreCase = true) }
             }
-            .sortedBy { it.startAt }
+
+            .sortedWith(compareBy({ it.phase(state.now) == EventPhase.ENDED }, { it.startAt }))
 
         adapter.submitList(events, state.now)
 

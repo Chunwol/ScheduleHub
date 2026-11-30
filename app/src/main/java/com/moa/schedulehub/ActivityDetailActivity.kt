@@ -162,23 +162,10 @@ class ActivityDetailActivity : AppCompatActivity() {
 
                     val detail = state.workspace.activityDetail(activityId)
 
-                    if (deleting && !state.saving) {
-                        if (state.error != null) {
-                            deleting = false
-
-                            Toast.makeText(
-                                this@ActivityDetailActivity,
-                                state.error,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else if (detail == null) {
-                            finish()
-                            return@collect
-                        }
-                    }
-
                     if (detail != null) {
                         showDetail(detail)
+                    } else if (state.loaded && !deleting) {
+                        closeAsMissing("삭제된 활동이에요.")
                     }
                 }
             }
@@ -446,7 +433,12 @@ class ActivityDetailActivity : AppCompatActivity() {
     private fun showDeleteDialog() {
         showDeleteConfirm("이 활동에 포함된 모든 일정과 자료가 함께 삭제되며 되돌릴 수 없습니다.") {
             deleting = true
-            viewModel.deleteActivity(activityId)
+            lifecycleScope.launch {
+                val error = viewModel.runWrite { deleteActivity(activityId) }
+                deleting = error == null
+                toast(error ?: "삭제되었습니다.")
+                if (error == null) finish()
+            }
         }
     }
 
@@ -472,12 +464,16 @@ class ActivityDetailActivity : AppCompatActivity() {
     private fun attachMaterial(uri: Uri, isImage: Boolean) {
         lifecycleScope.launch {
             try {
-                viewModel.addSources(activityId, listOf(buildMaterial(uri, isImage)))
+                val material = buildMaterial(uri, isImage)
+                val error = viewModel.runWrite { addSources(activityId, listOf(material)) }
+                toast(error ?: "자료를 추가했어요.")
             } catch (e: Exception) {
-                Toast.makeText(this@ActivityDetailActivity, e.message ?: "자료를 추가하지 못했어요", Toast.LENGTH_SHORT).show()
+                toast(e.message ?: "자료를 추가하지 못했어요")
             }
         }
     }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     private fun showCategoryDialog() {
         val activity = viewModel.state.value.workspace.activities
@@ -500,9 +496,10 @@ class ActivityDetailActivity : AppCompatActivity() {
                 val category = categories[which]
 
                 if (category != activity.category) {
-                    viewModel.saveActivity(
-                        activity.copy(category = category)
-                    )
+                    lifecycleScope.launch {
+                        val error = viewModel.runWrite { saveActivity(activity.copy(category = category)) }
+                        toast(error ?: "카테고리를 바꿨어요.")
+                    }
                 }
 
                 dialog.dismiss()

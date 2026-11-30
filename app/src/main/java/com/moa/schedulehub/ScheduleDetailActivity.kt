@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.moa.schedulehub.core.model.ActivityStatus
 import com.moa.schedulehub.core.model.EventStatus
 import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.core.model.ScheduleEvent
@@ -23,6 +24,7 @@ class ScheduleDetailActivity : AppCompatActivity() {
     private val viewModel by viewModels<WorkspaceViewModel> { WorkspaceFactory(application) }
     private var eventId = 0L
     private var hasSource = false
+    private var deleting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,13 +44,15 @@ class ScheduleDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
-                    state.workspace.events.firstOrNull { it.id == eventId }?.let { show(it) }
+                    val event = state.workspace.events.firstOrNull { it.id == eventId }
+                    if (event != null) show(event)
+                    else if (state.loaded && !deleting) closeAsMissing("삭제된 일정이에요.")
                 }
             }
         }
     }
 
-    private fun show(event: ScheduleEvent) = with(binding) {
+    private fun show(event: ScheduleEvent): Unit = with(binding) {
         hasSource = !event.imageUri.isNullOrBlank() || !event.sourceText.isNullOrBlank()
         textTitle.text = event.title
 
@@ -88,7 +92,9 @@ class ScheduleDetailActivity : AppCompatActivity() {
                 val error = viewModel.runWrite {
                     setEventStatus(event.id, if (checked) EventStatus.COMPLETED else EventStatus.ACTIVE)
                 }
-                toast(error ?: "상태가 변경되었습니다.")
+                if (error != null) show(event)
+                val reopened = !checked && event.activityStatus == ActivityStatus.COMPLETED
+                toast(error ?: if (reopened) "활동도 진행 중으로 바꿨어요." else "상태가 변경되었습니다.")
             }
         }
     }
@@ -114,8 +120,10 @@ class ScheduleDetailActivity : AppCompatActivity() {
 
     private fun confirmDelete() {
         showDeleteConfirm("이 일정이 삭제되며 되돌릴 수 없습니다.") {
+            deleting = true
             lifecycleScope.launch {
                 val error = viewModel.runWrite { deleteEvent(eventId) }
+                deleting = error == null
                 toast(error ?: "삭제되었습니다.")
                 if (error == null) finish()
             }
