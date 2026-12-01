@@ -25,4 +25,4 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - name: UI 연결용 빌드와 모델 파일이 필요 없는 단위시험
-        run: ./gradlew :core:model:test testDebugUnitTest :app:assembleDebug --no-daemon --console=plain
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --console=plain

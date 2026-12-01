@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -12,13 +13,13 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "MODEL_VARIANT", "\"gemma\"")
+        buildConfigField("String", "MEDIAPIPE_VERSION", "\"${libs.versions.mediapipeGenai.get()}\"")
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
         debug {
-            // 기존 데모 앱/일정 데이터를 덮어쓰지 않고 UI 개발용으로 따로 설치한다.
-            applicationIdSuffix = ".starter"
-            versionNameSuffix = "-dev"
             ndk { abiFilters += "x86_64" }
         }
         release {
@@ -31,7 +32,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     kotlinOptions { jvmTarget = "11" }
-    buildFeatures { viewBinding = true }
+    buildFeatures { viewBinding = true; buildConfig = true }
+    testOptions { unitTests.isReturnDefaultValues = true }
     sourceSets["main"].assets.srcDirs(rootProject.file("bundled-model"), rootProject.file("bundled-ocr"))
     androidResources { noCompress += listOf("task", "onnx") }
 }
@@ -60,14 +62,29 @@ tasks.matching { it.name == "preReleaseBuild" ||
 }.configureEach { dependsOn(verifyBundledModels) }
 
 dependencies {
-    implementation(project(":core:model"))
-    implementation(project(":core:data"))
-    implementation(project(":core:ocr"))
-    implementation(project(":core:llm"))
-    implementation(project(":core:reminder"))
-    implementation(project(":core:document"))
-    implementation(project(":feature:capture"))
-    implementation(project(":feature:schedule"))
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.mlkit.text.recognition.korean)
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.document.scanner)
+    implementation(libs.mediapipe.tasks.genai)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp)
+    implementation("org.opencv:opencv:4.12.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.1")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.json)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
@@ -77,4 +94,15 @@ dependencies {
     implementation(libs.kizitonwose.calendar)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)
+}
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+// 평가 입력이 바뀌면 이전 시험 결과를 UP-TO-DATE로 재사용하지 않는다.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    val files = listOf("SCHEDULEHUB_CORPUS_IN", "SCHEDULEHUB_CORPUS_SECOND", "SCHEDULEHUB_LAYOUT_PROBE_MODEL",
+        "SCHEDULEHUB_LABEL_RESPONSES", "SCHEDULEHUB_RELATION_OCR", "SCHEDULEHUB_RELATION_CASES", "SCHEDULEHUB_ROLE_CASES_IN")
+    val values = files + listOf("SCHEDULEHUB_CORPUS_OUT", "SCHEDULEHUB_GROUNDED_LABEL_STRATEGY", "SCHEDULEHUB_RELATION_OUT", "SCHEDULEHUB_ROLE_CASES_OUT")
+    values.forEach { key -> inputs.property(key, System.getenv(key) ?: "") }
+    files.forEach { key -> System.getenv(key)?.let { inputs.file(it).withPropertyName("${key}_contents") } }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">일정 알림</string>
+    <string name="reminder_channel_desc">등록한 행사가 다가오면 알려 줍니다</string>
+    <string name="reminder_all_day">하루 종일</string>
+</resources>
