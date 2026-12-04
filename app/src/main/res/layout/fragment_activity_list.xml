@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F9FCFD">
+    android:background="#FFFFFF">
 
     <!-- 일정 탭처럼 검색창 둘레도 흰 바탕이라, 회색 배경이 끼어 보이지 않는다 -->
     <FrameLayout
