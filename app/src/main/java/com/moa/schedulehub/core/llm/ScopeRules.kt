@@ -68,35 +68,44 @@ internal class ModelScheduleEvidence(source: RecognizedText, today: LocalDate) {
     private val scoped = CalendarSourceScope.calendar(source)
     private val reference = KoreanDateParser.referenceDate(scoped.text, today)
     private val programRows = ProgramTableRows.read(scoped,reference)
-    private val units = ScheduleLayout.lines(scoped, reference)
-        .flatMap { ActivityExtractor.splitScheduleParts(it, reference) }
-        .filterNot(ScheduleSemantics::nonEvent)
-        .map { UnitEvidence(it, KoreanDateParser.parseAll(it, reference)) }
+    private val units = ScheduleLayout.lines(scoped, reference).let { lines ->
+        lines.flatMapIndexed { index, line ->
+            val label = lines.getOrNull(index - 1)?.takeIf {
+                key(it).length in 2..12 && KoreanDateParser.mentionedDates(it, reference).isEmpty()
+            }
+            ActivityExtractor.splitScheduleParts(line, reference).map { it to label }
+        }
+    }.filterNot { ScheduleSemantics.nonEvent(it.first) }
+        .map { (text, label) -> UnitEvidence(text, KoreanDateParser.parseAll(text, reference), label) }
 
     data class Grounded(val proposed: ExtractedEvent, val event: ExtractedEvent, val genericBanner: Boolean, val structuredRow:Boolean=false)
-    private data class UnitEvidence(val text: String, val dates: List<KoreanDateParser.Found>)
+    private data class UnitEvidence(val text: String, val dates: List<KoreanDateParser.Found>, val label: String? = null) {
+        fun roleText(labelled: Boolean) = if (labelled) "$label $text" else text
+    }
 
     fun find(proposed: ExtractedEvent): Grounded? {
         val title = key(proposed.title.orEmpty())
         if (!title.any(Char::isLetter) || title.replace(Regex("[0-9년월일시분초오전후요일]"), "").isBlank() || proposed.startAt == null) return null
         val matches = units.flatMap { unit ->
-            if (!key(unit.text).contains(title)) return@flatMap emptyList()
-            unit.dates.filter { date -> matches(proposed, date, unit.text) }.map { unit to it }
+            val labelled = !key(unit.text).contains(title)
+            if (labelled && (unit.label == null || key(unit.label) != title)) return@flatMap emptyList()
+            unit.dates.filter { date -> matches(proposed, date, unit.text) && (!labelled || bareDate(unit.text, date)) }
+                .map { Triple(unit, it, labelled) }
         }
         val withPlace = proposed.place?.takeIf(String::isNotBlank)?.let { place ->
-            matches.filter { (unit, _) -> key(unit.text).contains(key(place)) }
+            matches.filter { (unit, _, _) -> key(unit.text).contains(key(place)) }
         }.orEmpty()
         val matching = withPlace.ifEmpty { matches }
 
-        if (matching.map { (unit, date) -> Triple(date.start, date.end, ScheduleSemantics.role(unit.text)) }.distinct().size != 1) return null
+        if (matching.map { (unit, date, labelled) -> Triple(date.start, date.end, ScheduleSemantics.role(unit.roleText(labelled))) }.distinct().size != 1) return null
         if (matching.map { key(it.first.text) }.distinct().size != 1) return null
-        val (unit, date) = matching.first()
+        val (unit, date, labelled) = matching.first()
         val text = unit.text
         val row=programRows.singleOrNull { it.unitText==text }
         val uncertainReading = scoped.lines.any { line -> line.requiresReview &&
             (key(text).contains(key(line.text)) || key(line.text).contains(key(text))) }
         return Grounded(proposed, proposed.copy(title=row?.title ?: proposed.title,startAt=date.start, endAt=date.end,
-            role=ScheduleSemantics.role(text), timeSpecified=ActivityExtractor.hasTime(text), evidenceText=text,
+            role=ScheduleSemantics.role(unit.roleText(labelled)), timeSpecified=ActivityExtractor.hasTime(text), evidenceText=text,
             needsReview=proposed.needsReview || row?.needsReview==true || uncertainReading || ScheduleSemantics.unresolved(text) || PrintedWeekdayGuard.conflicts(text,reference),
             place=row?.place ?: proposed.place?.takeIf { key(text).contains(key(it)) }), isGenericBanner(text,date),row!=null)
     }
@@ -109,6 +118,12 @@ internal class ModelScheduleEvidence(source: RecognizedText, today: LocalDate) {
             event.startAt == date.start && (event.endAt == null || event.endAt == date.end)
         } else event.timeSpecified != true && event.startAt?.toLocalTime() in allDayTimes &&
             (end == null || end.toLocalTime() in allDayTimes)
+    }
+
+    private fun bareDate(text: String, date: KoreanDateParser.Found): Boolean {
+        var rest = text
+        date.matchedRanges.sortedByDescending { it.first }.forEach { rest = rest.removeRange(it) }
+        return key(rest.replace(Regex("[（(][월화수목금토일](?:요일)?[）)]"), "")).none(Char::isLetter)
     }
 
     private fun isGenericBanner(text: String, date: KoreanDateParser.Found): Boolean {
