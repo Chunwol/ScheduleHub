@@ -93,7 +93,7 @@ enum class EventPhase(val label: String) {
     UPCOMING("예정"),
     ONGOING("진행 중"),
 
-    ENDED("종료"),
+    ENDED("지난 일"),
 
     DONE("완료");
 
@@ -122,19 +122,37 @@ fun ScheduleEvent.phase(now: LocalDateTime = LocalDateTime.now()): EventPhase {
 }
 
 enum class EventFilter(val label: String) {
-    OPEN("미완료"),
-    UPCOMING("예정"),
-    ONGOING("진행 중"),
-    ENDED("종료"),
+    TODO("할 일"),
+    PAST("지난 일"),
     DONE("완료");
 
     fun matches(phase: EventPhase): Boolean = when (this) {
-        OPEN -> phase != EventPhase.DONE
-        UPCOMING -> phase == EventPhase.UPCOMING
-        ONGOING -> phase == EventPhase.ONGOING
-        ENDED -> phase == EventPhase.ENDED
+        TODO -> phase == EventPhase.UPCOMING || phase == EventPhase.ONGOING
+        PAST -> phase == EventPhase.ENDED
         DONE -> phase == EventPhase.DONE
     }
+
+    fun swiped(toNext: Boolean): EventFilter =
+        entries[(ordinal + if (toNext) 1 else -1).coerceIn(0, entries.size - 1)]
+
+    companion object {
+        fun of(phase: EventPhase): EventFilter = entries.first { it.matches(phase) }
+    }
+}
+
+fun scheduleListOrder(events: List<ScheduleEvent>, now: LocalDateTime, filter: EventFilter?): List<ScheduleEvent> {
+    fun rank(phase: EventPhase) = when (phase) {
+        EventPhase.ONGOING -> 0
+        EventPhase.UPCOMING -> 1
+        EventPhase.ENDED -> 2
+        EventPhase.DONE -> 3
+    }
+    val byDay = compareBy<ScheduleEvent> { it.startAt?.toLocalDate() ?: java.time.LocalDate.MAX }
+    val days = if (filter == EventFilter.DONE) byDay.reversed() else byDay
+    val order = (if (filter == null) compareBy<ScheduleEvent> { it.phase(now) == EventPhase.ENDED }.then(days) else days)
+        .thenBy { rank(it.phase(now)) }
+        .thenBy { it.startAt }
+    return events.sortedWith(order)
 }
 
 data class Dday(val days: Long) {

@@ -49,8 +49,6 @@
                 android:textColor="@color/primary_strong"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end"
                 android:visibility="gone" />
 
             <TextView
@@ -59,11 +57,9 @@
                 android:layout_height="wrap_content"
                 android:text="일정 제목"
                 android:textColor="#222222"
-                android:textSize="13dp"
+                android:textSize="15sp"
                 android:fontFamily="@font/notosans_bold"
-                android:includeFontPadding="false"
-                android:maxLines="2"
-                android:ellipsize="end" />
+                android:includeFontPadding="false" />
 
             <TextView
                 android:id="@+id/textDate"
@@ -72,10 +68,19 @@
                 android:layout_marginTop="2dp"
                 android:text="2026.11.09"
                 android:textColor="#8A8A8A"
-                android:textSize="11dp"
-                android:maxLines="1"
+                android:textSize="12sp"
                 android:fontFamily="@font/notosans_regular"
                 android:includeFontPadding="false"/>
+
+            <TextView
+                android:id="@+id/textPlace"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="#565658"
+                android:textSize="12sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/textCategory"
@@ -90,22 +95,40 @@
 
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/textStatus"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:gravity="center"
-            android:minWidth="46dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:text="예정"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:textColor="@color/state_upcoming"
-            android:background="@drawable/bg_status_chip" />
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/textStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:minWidth="46dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:text="예정"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/state_upcoming"
+                android:background="@drawable/bg_status_chip" />
+
+            <ImageView
+                android:id="@+id/buttonDone"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="-6dp"
+                android:padding="7dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="완료로 옮기기"
+                android:src="@drawable/bg_check_empty" />
+        </LinearLayout>
 
     </LinearLayout>
 </LinearLayout>

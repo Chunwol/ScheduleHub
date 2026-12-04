@@ -22,7 +22,7 @@ class DonutView(
         Color.parseColor("#C5CDD8")
     )
 
-    private var values = listOf(0, 0, 0, 0)
+    private var values = listOf(0, 0, 0)
 
     fun setData(data: List<Int>) {
         values = data

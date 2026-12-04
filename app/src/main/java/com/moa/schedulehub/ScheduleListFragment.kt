@@ -23,13 +23,18 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.EventFilter
-import com.moa.schedulehub.core.model.EventPhase
+import com.moa.schedulehub.core.model.EventStatus
+import com.moa.schedulehub.core.model.ScheduleEvent
+import com.moa.schedulehub.core.model.scheduleListOrder
+import com.moa.schedulehub.core.model.withStatus
 import com.moa.schedulehub.core.model.phase
 import com.moa.schedulehub.core.reminder.ReminderContract
 import com.moa.schedulehub.databinding.FragmentScheduleListBinding
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceState
 import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
 
 class ScheduleListFragment : Fragment() {
     private var _binding: FragmentScheduleListBinding? = null
@@ -42,7 +47,7 @@ class ScheduleListFragment : Fragment() {
         )[WorkspaceViewModel::class.java]
     }
 
-    private var statusTab: EventFilter? = EventFilter.OPEN
+    private var statusTab: EventFilter = EventFilter.TODO
     private var category: Category? = null
     private var query = ""
     private var lastState: WorkspaceState? = null
@@ -107,6 +112,11 @@ class ScheduleListFragment : Fragment() {
             )
         }
         binding.recyclerSchedule.adapter = adapter
+        adapter.onToggleDone = ::toggleDone
+
+        val tabSwipe = TabSwipe(binding.recyclerSchedule, ::moveTab)
+        binding.recyclerSchedule.addOnItemTouchListener(tabSwipe)
+        binding.emptyLayout.setOnTouchListener(tabSwipe)
 
         val spinnerAdapter = ArrayAdapter(
             requireContext(),
@@ -139,60 +149,9 @@ class ScheduleListFragment : Fragment() {
 
         showCategoryChips()
 
-        binding.btnIncomplete.setOnClickListener {
-            statusTab =
-                if (statusTab == EventFilter.OPEN) {
-                    null
-                } else {
-                    EventFilter.OPEN
-                }
-
-            lastState?.let(::render)
-        }
-
-        binding.btnUpcoming.setOnClickListener {
-            statusTab =
-                if (statusTab == EventFilter.UPCOMING) {
-                    null
-                } else {
-                    EventFilter.UPCOMING
-                }
-
-            lastState?.let(::render)
-        }
-
-        binding.btnOngoing.setOnClickListener {
-            statusTab =
-                if (statusTab == EventFilter.ONGOING) {
-                    null
-                } else {
-                    EventFilter.ONGOING
-                }
-
-            lastState?.let(::render)
-        }
-
-        binding.btnEnded.setOnClickListener {
-            statusTab =
-                if (statusTab == EventFilter.ENDED) {
-                    null
-                } else {
-                    EventFilter.ENDED
-                }
-
-            lastState?.let(::render)
-        }
-
-        binding.btnCompleted.setOnClickListener {
-            statusTab =
-                if (statusTab == EventFilter.DONE) {
-                    null
-                } else {
-                    EventFilter.DONE
-                }
-
-            lastState?.let(::render)
-        }
+        binding.btnTodo.setOnClickListener { showTab(EventFilter.TODO) }
+        binding.btnPast.setOnClickListener { showTab(EventFilter.PAST) }
+        binding.btnCompleted.setOnClickListener { showTab(EventFilter.DONE) }
 
         parentFragmentManager.setFragmentResultListener("scheduleSearch", viewLifecycleOwner) { _, _ ->
             val show = binding.searchBar.visibility == View.GONE
@@ -256,7 +215,7 @@ class ScheduleListFragment : Fragment() {
                 it.isVisible || it.phase(state.now).isFinished
             }
             .filter {
-                statusTab?.matches(it.phase(state.now)) ?: true
+                statusTab.matches(it.phase(state.now))
             }
             .filter {
                 category == null || it.category == category
@@ -265,8 +224,7 @@ class ScheduleListFragment : Fragment() {
                 listOf(event.title, event.activityTitle, event.place, event.memo)
                     .any { it.orEmpty().contains(query, ignoreCase = true) }
             }
-
-            .sortedWith(compareBy({ it.phase(state.now) == EventPhase.ENDED }, { it.startAt }))
+            .let { scheduleListOrder(it, state.now, statusTab) }
 
         adapter.submitList(events, state.now)
 
@@ -292,54 +250,10 @@ class ScheduleListFragment : Fragment() {
             }
         }
 
-        binding.btnIncomplete.isSelected =
-            statusTab == EventFilter.OPEN
-
-        binding.btnIncomplete.setTextColor(
-            if (binding.btnIncomplete.isSelected) {
-                Color.rgb(120, 179, 220)
-            } else {
-                Color.GRAY
-            }
-        )
-
-        binding.btnUpcoming.isSelected = statusTab == EventFilter.UPCOMING
-
-        binding.btnUpcoming.setTextColor(
-            if (binding.btnUpcoming.isSelected) {
-                Color.rgb(120, 179, 220)
-            } else {
-                Color.GRAY
-            }
-        )
-
-        binding.btnOngoing.isSelected = statusTab == EventFilter.ONGOING
-
-        binding.btnOngoing.setTextColor(
-            if (binding.btnOngoing.isSelected) {
-                Color.rgb(120, 179, 220)
-            } else {
-                Color.GRAY
-            }
-        )
-        binding.btnEnded.isSelected = statusTab == EventFilter.ENDED
-
-        binding.btnEnded.setTextColor(
-            if (binding.btnEnded.isSelected) {
-                Color.rgb(120, 179, 220)
-            } else {
-                Color.GRAY
-            }
-        )
-        binding.btnCompleted.isSelected = statusTab == EventFilter.DONE
-
-        binding.btnCompleted.setTextColor(
-            if (binding.btnCompleted.isSelected) {
-                Color.rgb(120, 179, 220)
-            } else {
-                Color.GRAY
-            }
-        )
+        statusButtons().forEach { (button, filter) ->
+            button.isSelected = statusTab == filter
+            button.setTextColor(if (button.isSelected) Color.rgb(120, 179, 220) else Color.GRAY)
+        }
 
         state.error?.let {
             Toast.makeText(
@@ -351,6 +265,55 @@ class ScheduleListFragment : Fragment() {
             viewModel.clearError()
         }
     }
+
+    private fun toggleDone(event: ScheduleEvent) {
+        val now = lastState?.now ?: LocalDateTime.now()
+        val before = event.status
+        val completing = before != EventStatus.COMPLETED
+        val next = if (completing) EventStatus.COMPLETED else EventStatus.ACTIVE
+        viewLifecycleOwner.lifecycleScope.launch {
+            val error = viewModel.runWrite { setEventStatus(event.id, next) }
+            val root = _binding?.root ?: return@launch
+            if (error != null) {
+                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val target = EventFilter.of(event.withStatus(next).phase(now))
+            val verb = if (completing) "옮겼어요" else "돌려보냈어요"
+            Snackbar.make(root, "'${event.title}' ${target.label}로 $verb", 4000)
+                .setAction("되돌리기") {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        viewModel.runWrite { setEventStatus(event.id, before) }
+                    }
+                }
+                .setActionTextColor(Color.rgb(159, 208, 240))
+                .setAnchorView(requireActivity().findViewById<View>(R.id.fabAdd))
+                .show()
+        }
+    }
+
+    private fun showTab(filter: EventFilter) {
+        statusTab = filter
+        lastState?.let(::render)
+    }
+
+    private fun moveTab(toNext: Boolean) {
+        val next = statusTab.swiped(toNext)
+        if (next == statusTab) return
+        statusTab = next
+        lastState?.let(::render)
+        val list = binding.recyclerSchedule
+        list.animate().cancel()
+        list.translationX = list.width * (if (toNext) 0.25f else -0.25f)
+        list.alpha = 0f
+        list.animate().translationX(0f).alpha(1f).setDuration(200L).start()
+    }
+
+    private fun statusButtons() = listOf(
+        binding.btnTodo to EventFilter.TODO,
+        binding.btnPast to EventFilter.PAST,
+        binding.btnCompleted to EventFilter.DONE,
+    )
 
     private fun selectCategory(position: Int) {
         category =
