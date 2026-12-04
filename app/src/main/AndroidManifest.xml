@@ -24,6 +24,7 @@
         <activity android:name=".AlarmSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ImportActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SourceViewActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".PdfViewActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AiSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <receiver android:name=".widget.UpcomingWidgetProvider" android:exported="true">
             <intent-filter>
