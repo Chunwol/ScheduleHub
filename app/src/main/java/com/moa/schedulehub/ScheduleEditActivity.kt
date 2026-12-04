@@ -26,6 +26,10 @@ import java.util.Calendar
 
 class ScheduleEditActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_INITIAL_DATE = "com.moa.schedulehub.EXTRA_INITIAL_DATE"
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         hideKeyboardOnOutsideTouch(ev)
         return super.dispatchTouchEvent(ev)
@@ -61,6 +65,11 @@ class ScheduleEditActivity : AppCompatActivity() {
             binding.textHeader.text = "단일 일정 추가"
             binding.labelActivity.visibility = android.view.View.GONE
             binding.spinnerActivity.visibility = android.view.View.GONE
+            intent.getStringExtra(EXTRA_INITIAL_DATE)?.let(::parseDate)?.let { date ->
+                val formattedDate = date.format(DATE_FORMAT)
+                binding.editStart.setText(formattedDate)
+                binding.editDate.setText(formattedDate)
+            }
         }
 
         guardLeave(binding.btnBack) { dirty || selectionChanged() }

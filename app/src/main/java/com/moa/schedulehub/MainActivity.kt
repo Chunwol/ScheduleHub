@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -16,10 +17,14 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.moa.schedulehub.databinding.ActivityMainBinding
+import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private val workspaceViewModel by viewModels<WorkspaceViewModel> {
+        WorkspaceFactory(application)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +87,8 @@ class MainActivity : AppCompatActivity() {
         binding.pager.getChildAt(0)?.defaultFocusHighlightEnabled = false
 
         if (savedInstanceState == null) {
-            binding.pager.setCurrentItem(1, false)
+            binding.pager.setCurrentItem(0, false)
+            highlight(0)
         }
 
         binding.navCalendar.setOnClickListener {
@@ -102,7 +108,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.fabAdd.setOnClickListener {
-            showAddSheet()
+            val initialDate = calendarScheduleInitialDate(
+                isCalendarTab = binding.pager.currentItem == 0,
+                selectedDate = workspaceViewModel.state.value.selectedDate,
+            )
+            showAddSheet(initialDate = initialDate)
         }
 
         binding.btnSearch.setOnClickListener {
