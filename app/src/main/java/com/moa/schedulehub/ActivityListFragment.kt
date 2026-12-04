@@ -104,6 +104,9 @@ class ActivityListFragment : Fragment() {
             status = ActivityStatus.COMPLETED
             showList()
         }
+        val swipe = TabSwipe(binding.recyclerActivity, ::moveTab)
+        binding.recyclerActivity.addOnItemTouchListener(swipe)
+        binding.textEmpty.setOnTouchListener(swipe)
 
         // 검색어가 변경되면 활동 목록 갱신
         binding.editSearch.hideKeyboardOnSearch()
@@ -207,6 +210,18 @@ class ActivityListFragment : Fragment() {
             binding.btnCompleted,
             status == ActivityStatus.COMPLETED
         )
+    }
+
+    private fun moveTab(toNext: Boolean) {
+        val next = if (toNext) ActivityStatus.COMPLETED else ActivityStatus.ACTIVE
+        if (next == status) return
+        status = next
+        showList()
+        val list = binding.recyclerActivity
+        list.animate().cancel()
+        list.translationX = list.width * (if (toNext) 0.25f else -0.25f)
+        list.alpha = 0f
+        list.animate().translationX(0f).alpha(1f).setDuration(200L).start()
     }
 
     // 선택한 상태 탭에 파란색 표시
