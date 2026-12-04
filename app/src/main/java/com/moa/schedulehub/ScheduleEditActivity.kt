@@ -27,6 +27,10 @@ import java.util.Calendar
 // 일정 등록 및 수정 화면
 class ScheduleEditActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_INITIAL_DATE = "com.moa.schedulehub.EXTRA_INITIAL_DATE"
+    }
+
     // 입력칸 바깥을 누르면 키보드를 내린다
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         hideKeyboardOnOutsideTouch(ev)
@@ -63,6 +67,11 @@ class ScheduleEditActivity : AppCompatActivity() {
             binding.textHeader.text = "단일 일정 추가"
             binding.labelActivity.visibility = android.view.View.GONE
             binding.spinnerActivity.visibility = android.view.View.GONE
+            intent.getStringExtra(EXTRA_INITIAL_DATE)?.let(::parseDate)?.let { date ->
+                val formattedDate = date.format(DATE_FORMAT)
+                binding.editStart.setText(formattedDate)
+                binding.editDate.setText(formattedDate)
+            }
         }
 
         // 입력하다 만 내용이 있으면 나가기 전에 한 번 묻는다

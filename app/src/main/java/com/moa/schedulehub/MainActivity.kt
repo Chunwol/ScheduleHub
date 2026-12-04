@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -16,6 +17,7 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.moa.schedulehub.databinding.ActivityMainBinding
+import com.moa.schedulehub.feature.schedule.workspace.WorkspaceViewModel
 
 /*
 * 하단바를 가진 메인 화면. 수업 때처럼 Activity 하나에 Fragment를 바꿔 끼운다.
@@ -36,6 +38,9 @@ import com.moa.schedulehub.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private val workspaceViewModel by viewModels<WorkspaceViewModel> {
+        WorkspaceFactory(application)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +107,8 @@ class MainActivity : AppCompatActivity() {
         binding.pager.getChildAt(0)?.defaultFocusHighlightEnabled = false
 
         if (savedInstanceState == null) {
-            binding.pager.setCurrentItem(1, false)
+            binding.pager.setCurrentItem(0, false)
+            highlight(0)
         }
 
         // 캘린더 탭
@@ -127,7 +133,11 @@ class MainActivity : AppCompatActivity() {
 
         // 모든 탭 공통 활동 추가 시트. 활동 탭의 직접 입력은 자료 첨부가 되는 활동 등록 화면으로 간다
         binding.fabAdd.setOnClickListener {
-            showAddSheet()
+            val initialDate = calendarScheduleInitialDate(
+                isCalendarTab = binding.pager.currentItem == 0,
+                selectedDate = workspaceViewModel.state.value.selectedDate,
+            )
+            showAddSheet(initialDate = initialDate)
         }
 
         // 상단 검색 버튼: 일정·활동 탭의 검색창을 열고 닫는다

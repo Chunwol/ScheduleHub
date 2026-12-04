@@ -2,23 +2,33 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
-    android:background="@drawable/sbox_design"
+    android:minHeight="64dp"
+    android:layout_marginTop="1dp"
+    android:layout_marginBottom="1dp"
     android:orientation="horizontal"
-    android:paddingRight="15dp"
-    android:paddingLeft="8dp"
-    android:paddingVertical="6dp">
+    android:paddingVertical="8dp"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/textTime"
+        android:layout_width="76dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical|start"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/notosans_regular"
+        android:maxLines="1"
+        android:textColor="#565658"
+        android:textSize="13sp" />
 
     <View
         android:id="@+id/viewColor"
-        android:layout_width="10dp"
+        android:layout_width="4dp"
         android:layout_height="match_parent" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="12dp"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -26,10 +36,8 @@
             android:id="@+id/textActivity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:ellipsize="end"
+            android:layout_marginBottom="3dp"
             android:includeFontPadding="false"
-            android:maxLines="1"
             android:textColor="@color/primary_strong"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -39,42 +47,28 @@
             android:id="@+id/textTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
             android:fontFamily="@font/notosans_bold"
             android:includeFontPadding="false"
-            android:maxLines="2"
             android:textColor="@color/black"
-            android:textSize="16dp" />
+            android:textSize="16sp" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/textRange"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginTop="4dp"
+            android:includeFontPadding="false"
+            android:textColor="#565658"
+            android:textSize="12sp" />
 
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:src="@drawable/box_date" />
-
-            <TextView
-                android:id="@+id/textRange"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
-                android:layout_weight="1"
-                android:fontFamily="@font/notosans_regular"
-                android:includeFontPadding="false"
-                android:textColor="#565658"
-                android:textSize="11dp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/textPlace"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:includeFontPadding="false"
+            android:textColor="#565658"
+            android:textSize="12sp"
+            android:visibility="gone" />
     </LinearLayout>
-
-    <ImageView
-        android:layout_width="8dp"
-        android:layout_height="18dp"
-        android:layout_gravity="center_vertical"
-        android:src="@drawable/box_arrow" />
 </LinearLayout>

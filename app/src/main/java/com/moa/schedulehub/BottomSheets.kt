@@ -150,18 +150,20 @@ fun Context.showSheet(
  * + 버튼. 먼저 활동을 만들지 단일 일정을 넣을지 고르고, 이어서 문서 촬영·사진 선택·직접 입력을 고른다.
  * activityId를 주면 그 활동 안의 단일 일정 추가로 바로 방식 선택부터 시작한다.
  */
-fun Context.showAddSheet(activityId: Long = 0L) {
+fun Context.showAddSheet(activityId: Long = 0L, initialDate: String? = null) {
     if (activityId != 0L) return showMethodSheet(activityId, standalone = false)
     showSheet(
         "추가",
         listOf(
             SheetItem(R.drawable.nav_activity, "활동 추가", "문서나 포스터에서 여러 일정을 한 번에 정리해요") { showMethodSheet(0L, standalone = false) },
-            SheetItem(R.drawable.nav_schedule, "단일 일정 추가", "일정 하나만 따로 추가해요") { showMethodSheet(0L, standalone = true) },
+            SheetItem(R.drawable.nav_schedule, "단일 일정 추가", "일정 하나만 따로 추가해요") {
+                showMethodSheet(0L, standalone = true, initialDate = initialDate)
+            },
         ),
     )
 }
 
-private fun Context.showMethodSheet(activityId: Long, standalone: Boolean) {
+private fun Context.showMethodSheet(activityId: Long, standalone: Boolean, initialDate: String? = null) {
     val single = standalone || activityId != 0L
     fun open(method: String) = startActivity(
         Intent(this, ImportActivity::class.java)
@@ -178,6 +180,7 @@ private fun Context.showMethodSheet(activityId: Long, standalone: Boolean) {
         items += SheetItem(R.drawable.self_ic, "직접 입력") {
             startActivity(Intent(this, ScheduleEditActivity::class.java).apply {
                 if (activityId != 0L) putExtra("activityId", activityId)
+                initialDate?.let { putExtra(ScheduleEditActivity.EXTRA_INITIAL_DATE, it) }
             })
         }
     }
