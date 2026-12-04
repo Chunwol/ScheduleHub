@@ -103,6 +103,9 @@ class ActivityListFragment : Fragment() {
             status = ActivityStatus.COMPLETED
             showList()
         }
+        val swipe = TabSwipe(binding.recyclerActivity, ::moveTab)
+        binding.recyclerActivity.addOnItemTouchListener(swipe)
+        binding.textEmpty.setOnTouchListener(swipe)
 
         binding.editSearch.hideKeyboardOnSearch()
         binding.editSearch.addTextChangedListener(
@@ -199,6 +202,18 @@ class ActivityListFragment : Fragment() {
             binding.btnCompleted,
             status == ActivityStatus.COMPLETED
         )
+    }
+
+    private fun moveTab(toNext: Boolean) {
+        val next = if (toNext) ActivityStatus.COMPLETED else ActivityStatus.ACTIVE
+        if (next == status) return
+        status = next
+        showList()
+        val list = binding.recyclerActivity
+        list.animate().cancel()
+        list.translationX = list.width * (if (toNext) 0.25f else -0.25f)
+        list.alpha = 0f
+        list.animate().translationX(0f).alpha(1f).setDuration(200L).start()
     }
 
     private fun setTabLine(view: TextView, selected: Boolean) {
