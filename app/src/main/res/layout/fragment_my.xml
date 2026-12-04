@@ -99,7 +99,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:text="진행 중 0%"
+                    android:text="할 일 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
 
@@ -109,7 +109,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
-                    android:text="종료 0%"
+                    android:text="지난 일 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
 
@@ -120,16 +120,6 @@
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
                     android:text="완료 0%"
-                    android:textSize="12sp"
-                    android:textColor="#333333" />
-
-                <TextView
-                    android:id="@+id/textLegendUpcoming"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:gravity="center_vertical"
-                    android:text="예정 0%"
                     android:textSize="12sp"
                     android:textColor="#333333" />
             </LinearLayout>
@@ -150,7 +140,7 @@
                 android:background="@drawable/bg_stat_tile"
                 android:backgroundTint="#D8F4EC"
                 android:gravity="center"
-                android:text="진행 중&#10;0"
+                android:text="할 일&#10;0"
                 android:textColor="#222222"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -164,7 +154,7 @@
                 android:background="@drawable/bg_stat_tile"
                 android:backgroundTint="#F3B5B5"
                 android:gravity="center"
-                android:text="종료&#10;0"
+                android:text="지난 일&#10;0"
                 android:textColor="#222222"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -179,19 +169,6 @@
                 android:backgroundTint="#C9D9EC"
                 android:gravity="center"
                 android:text="완료&#10;0"
-                android:textColor="#222222"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/textUpcoming"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_stat_tile"
-                android:backgroundTint="#E5EAF0"
-                android:gravity="center"
-                android:text="예정&#10;0"
                 android:textColor="#222222"
                 android:textSize="14sp"
                 android:textStyle="bold" />

@@ -15,7 +15,7 @@ class DonutView(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // 진행 중, 종료, 완료, 예정 순서의 색상 (수정 가능성 높아서 kt파일에 작성)
+    // 할 일, 지난 일, 완료 순서의 색상 (수정 가능성 높아서 kt파일에 작성)
     private val colors = listOf(
         Color.parseColor("#A5E3D2"),
         Color.parseColor("#D99E98"),
@@ -23,7 +23,7 @@ class DonutView(
         Color.parseColor("#C5CDD8")
     )
 
-    private var values = listOf(0, 0, 0, 0)
+    private var values = listOf(0, 0, 0)
 
     // 그래프 데이터를 변경하고 화면에 반영
     fun setData(data: List<Int>) {

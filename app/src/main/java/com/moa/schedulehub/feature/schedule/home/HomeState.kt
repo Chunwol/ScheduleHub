@@ -5,6 +5,7 @@ import com.moa.schedulehub.core.model.ScheduleEvent
 import com.moa.schedulehub.core.model.Category
 import com.moa.schedulehub.core.model.EventStatus
 import com.moa.schedulehub.core.model.EventFilter
+import com.moa.schedulehub.core.model.EventPhase
 import com.moa.schedulehub.core.model.groupByStartDay
 import com.moa.schedulehub.core.model.phase
 import java.time.LocalDate
@@ -35,15 +36,16 @@ data class HomeState(
         }
     }
 
-    private val selectedFilter get() = filter ?: when (status) {
-        EventStatus.ACTIVE -> EventFilter.OPEN
-        EventStatus.COMPLETED -> EventFilter.DONE
-        null -> null
+    private fun shows(phase: EventPhase): Boolean = filter?.matches(phase) ?: when (status) {
+        EventStatus.ACTIVE -> phase != EventPhase.DONE
+        EventStatus.COMPLETED -> phase == EventPhase.DONE
+        null -> true
     }
+    private val newestFirst get() = filter == EventFilter.DONE || (filter == null && status == EventStatus.COMPLETED)
     val filteredEvents: List<ScheduleEvent> by lazy {
-        matchingEvents.filter { selectedFilter?.matches(it.phase(now)) != false }
+        matchingEvents.filter { shows(it.phase(now)) }
     }
-    val dayGroups by lazy { groupByStartDay(filteredEvents, newestFirst = selectedFilter == EventFilter.DONE) }
+    val dayGroups by lazy { groupByStartDay(filteredEvents, newestFirst = newestFirst) }
 
     // 목록의 완료 탭을 눌러도 달력의 다른 일정은 그대로 남긴다.
     val byDate: Map<LocalDate, List<ScheduleEvent>> by lazy { MonthGrid.groupByDate(matchingEvents.filter { it.isVisible }) }

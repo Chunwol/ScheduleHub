@@ -50,7 +50,6 @@ class MyFragment : Fragment() {
     private val activeColor = Color.parseColor("#A5E3D2")
     private val endedColor = Color.parseColor("#D99E98")
     private val completedColor = Color.parseColor("#A2BBDD")
-    private val upcomingColor = Color.parseColor("#C5CDD8")
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -120,26 +119,21 @@ class MyFragment : Fragment() {
         binding.textTotal.text =
             "전체\n${stats.total}개"
 
-        val active = stats.phases[EventPhase.ONGOING] ?: 0
-        val ended = stats.phases[EventPhase.ENDED] ?: 0
+        val todo = (stats.phases[EventPhase.UPCOMING] ?: 0) + (stats.phases[EventPhase.ONGOING] ?: 0)
+        val past = stats.phases[EventPhase.ENDED] ?: 0
         val completed = stats.phases[EventPhase.DONE] ?: 0
-        val upcoming = stats.phases[EventPhase.UPCOMING] ?: 0
 
-        binding.textActive.text = "진행 중\n$active"
-        binding.textDeadline.text = "종료\n$ended"
+        binding.textActive.text = "할 일\n$todo"
+        binding.textDeadline.text = "지난 일\n$past"
         binding.textCompleted.text = "완료\n$completed"
-        binding.textUpcoming.text = "예정\n$upcoming"
 
-        donutView.setData(
-            listOf(active, ended, completed, upcoming)
-        )
+        donutView.setData(listOf(todo, past, completed))
 
         // 개수는 아래 네모 칸에 있으므로 범례에는 비율만 보여 준다
-        val ratios = percents(listOf(active, ended, completed, upcoming))
-        binding.textLegendActive.text = "진행 중 ${ratios[0]}%"
-        binding.textLegendDeadline.text = "종료 ${ratios[1]}%"
+        val ratios = percents(listOf(todo, past, completed))
+        binding.textLegendActive.text = "할 일 ${ratios[0]}%"
+        binding.textLegendDeadline.text = "지난 일 ${ratios[1]}%"
         binding.textLegendCompleted.text = "완료 ${ratios[2]}%"
-        binding.textLegendUpcoming.text = "예정 ${ratios[3]}%"
 
         showCategories(stats)
     }
@@ -159,7 +153,6 @@ class MyFragment : Fragment() {
         setLegendDot(binding.textLegendActive, activeColor)
         setLegendDot(binding.textLegendDeadline, endedColor)
         setLegendDot(binding.textLegendCompleted, completedColor)
-        setLegendDot(binding.textLegendUpcoming, upcomingColor)
     }
 
     private fun setLegendDot(textView: TextView, color: Int) {

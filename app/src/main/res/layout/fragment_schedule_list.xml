@@ -54,12 +54,12 @@
                 android:background="#FFFFFF">
 
                 <TextView
-                    android:id="@+id/btnIncomplete"
+                    android:id="@+id/btnTodo"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="미완료"
+                    android:text="할 일"
                     android:textSize="12sp"
                     android:textColor="#A0A4AA"
                     android:background="@drawable/bg_status_tab"
@@ -67,38 +67,12 @@
                     android:focusable="true" />
 
                 <TextView
-                    android:id="@+id/btnUpcoming"
+                    android:id="@+id/btnPast"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="예정"
-                    android:textSize="12sp"
-                    android:textColor="#A0A4AA"
-                    android:background="@drawable/bg_status_tab"
-                    android:clickable="true"
-                    android:focusable="true" />
-
-                <TextView
-                    android:id="@+id/btnOngoing"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="진행 중"
-                    android:textSize="12sp"
-                    android:textColor="#A0A4AA"
-                    android:background="@drawable/bg_status_tab"
-                    android:clickable="true"
-                    android:focusable="true" />
-
-                <TextView
-                    android:id="@+id/btnEnded"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="종료"
+                    android:text="지난 일"
                     android:textSize="12sp"
                     android:textColor="#A0A4AA"
                     android:background="@drawable/bg_status_tab"

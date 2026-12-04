@@ -12,7 +12,7 @@ enum class EventPhase(val label: String) {
     UPCOMING("예정"),
     ONGOING("진행 중"),
     /** 기간이 지났는데 사용자가 완료 표시를 하지 않은 일정 */
-    ENDED("종료"),
+    ENDED("지난 일"),
     /** 사용자가 완료를 누른 일정 */
     DONE("완료");
 
@@ -24,7 +24,7 @@ enum class EventPhase(val label: String) {
  * 위에서부터 먼저 맞는 것 하나로 정한다. 그래서 네 상태가 겹치지 않고 합이 전체와 맞는다.
  *
  * - 완료: 사용자가 완료로 표시했다 (시간과 상관없이 가장 먼저 본다)
- * - 종료: 완료 표시 없이 기간이 지났다
+ * - 지난 일: 완료 표시 없이 기간이 지났다
  * - 진행 중: 시작했고 아직 안 끝났다
  * - 예정: 아직 시작 전이다 (마감까지 남은 날은 [Dday] 로 따로 보여 준다)
  *
@@ -53,24 +53,36 @@ fun ScheduleEvent.phase(now: LocalDateTime = LocalDateTime.now()): EventPhase {
     return if (started) EventPhase.ONGOING else EventPhase.UPCOMING
 }
 
-/**
- * 일정 목록 위쪽 탭.
- *
- * 미완료는 완료가 아닌 모든 일정(예정·진행 중·종료)이다. 종료는 미완료에서만 보이고,
- * 완료 탭에는 사용자가 완료를 누른 일정만 들어간다.
- */
 enum class EventFilter(val label: String) {
-    OPEN("미완료"),
-    UPCOMING("예정"),
-    ONGOING("진행 중"),
-    ENDED("종료"),
+    TODO("할 일"),
+    PAST("지난 일"),
     DONE("완료");
 
     fun matches(phase: EventPhase): Boolean = when (this) {
-        OPEN -> phase != EventPhase.DONE
-        UPCOMING -> phase == EventPhase.UPCOMING
-        ONGOING -> phase == EventPhase.ONGOING
-        ENDED -> phase == EventPhase.ENDED
+        TODO -> phase == EventPhase.UPCOMING || phase == EventPhase.ONGOING
+        PAST -> phase == EventPhase.ENDED
         DONE -> phase == EventPhase.DONE
     }
+
+    fun swiped(toNext: Boolean): EventFilter =
+        entries[(ordinal + if (toNext) 1 else -1).coerceIn(0, entries.size - 1)]
+
+    companion object {
+        fun of(phase: EventPhase): EventFilter = entries.first { it.matches(phase) }
+    }
+}
+
+fun scheduleListOrder(events: List<ScheduleEvent>, now: LocalDateTime, filter: EventFilter?): List<ScheduleEvent> {
+    fun rank(phase: EventPhase) = when (phase) {
+        EventPhase.ONGOING -> 0
+        EventPhase.UPCOMING -> 1
+        EventPhase.ENDED -> 2
+        EventPhase.DONE -> 3
+    }
+    val byDay = compareBy<ScheduleEvent> { it.startAt?.toLocalDate() ?: java.time.LocalDate.MAX }
+    val days = if (filter == EventFilter.DONE) byDay.reversed() else byDay
+    val order = (if (filter == null) compareBy<ScheduleEvent> { it.phase(now) == EventPhase.ENDED }.then(days) else days)
+        .thenBy { rank(it.phase(now)) }
+        .thenBy { it.startAt }
+    return events.sortedWith(order)
 }
