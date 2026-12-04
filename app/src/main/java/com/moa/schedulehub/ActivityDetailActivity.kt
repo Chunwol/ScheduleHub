@@ -132,7 +132,13 @@ class ActivityDetailActivity : AppCompatActivity() {
         })
         sourceAdapter = ActivityDataAdapter { source ->
             val uri = source.attachmentUri
-            if (uri != null) {
+            if (uri != null && PdfViewActivity.isPdf(source.attachmentMime, uri)) {
+                startActivity(
+                    Intent(this, PdfViewActivity::class.java)
+                        .putExtra(PdfViewActivity.EXTRA_URI, uri)
+                        .putExtra(PdfViewActivity.EXTRA_TITLE, source.title)
+                )
+            } else if (uri != null) {
                 com.moa.schedulehub.feature.schedule.workspace.DocumentOpener.openIntent(this, uri, source.attachmentMime)
                     .onSuccess { intent ->
                         runCatching { startActivity(intent) }.onFailure {
