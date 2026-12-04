@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9FCFD"
+    android:background="#FFFFFF"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,7 +17,7 @@
             android:layout_height="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="#F9FCFD"
+            android:background="#FFFFFF"
             android:paddingStart="12dp"
             android:paddingEnd="12dp">
 
@@ -82,33 +82,120 @@
                     android:textSize="14sp" />
             </RadioGroup>
 
-            <TextView
-                style="@style/MoaLabel"
-                android:text="OpenRouter API 키" />
-
-            <EditText
-                android:id="@+id/editKey"
-                style="@style/MoaField"
-                android:hint="sk-or-..."
-                android:inputType="textPassword" />
-
-            <TextView
-                style="@style/MoaLabel"
-                android:text="모델 이름" />
-
-            <EditText
-                android:id="@+id/editModel"
-                style="@style/MoaField"
-                android:hint="openai/gpt-4o-mini"
-                android:inputType="text" />
-
-            <TextView
+            <LinearLayout
+                android:id="@+id/localSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="클라우드를 쓰려면 API 키가 꼭 필요해요. 키 없이는 클라우드로 저장되지 않고, 사진 원본은 보내지 않고 인식한 글만 보내요."
-                android:textColor="#888888"
-                android:textSize="12sp" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/modelStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="#EAF3F8"
+                    android:padding="14dp"
+                    android:text="로컬 모델 상태를 확인하고 있어요."
+                    android:textColor="#243746"
+                    android:textSize="14sp" />
+
+                <ProgressBar
+                    android:id="@+id/modelProgress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/modelGuide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="1. [모델 파일 다운받기]로 Hugging Face 페이지 열기&#10;2. 오른쪽 위 Log In으로 로그인 (계정이 없으면 Sign Up)&#10;3. 페이지의 Acknowledge license 눌러 Gemma 약관 동의 (바로 승인)&#10;4. Files and versions 탭 → gemma3-1b-it-int4.task (약 529MB) 옆 다운로드&#10;5. [모델 파일 가져오기]에서 다운로드 폴더의 파일 선택"
+                    android:textColor="#4A5560"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnModelSource"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="#FFFFFF"
+                    android:text="모델 파일 다운받기 (Hugging Face)"
+                    android:textColor="#1769AA" />
+
+                <Button
+                    android:id="@+id/btnImportModel"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="#78B3DC"
+                    android:text="모델 파일 가져오기"
+                    android:textColor="#FFFFFF" />
+
+                <Button
+                    android:id="@+id/btnCancelModelImport"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="가져오기 취소"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnDeleteModel"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="가져온 모델 삭제"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/localPrivacyNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="가져온 파일은 크기와 SHA-256을 확인한 뒤 이 기기 안에만 저장돼요."
+                    android:textColor="#66727A"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cloudSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/MoaLabel"
+                    android:text="OpenRouter API 키" />
+
+                <EditText
+                    android:id="@+id/editKey"
+                    style="@style/MoaField"
+                    android:hint="sk-or-..."
+                    android:inputType="textPassword" />
+
+                <TextView
+                    style="@style/MoaLabel"
+                    android:text="모델 이름" />
+
+                <EditText
+                    android:id="@+id/editModel"
+                    style="@style/MoaField"
+                    android:hint="openai/gpt-4o-mini"
+                    android:inputType="text" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="클라우드를 쓰려면 API 키가 꼭 필요해요. 키 없이는 클라우드로 저장되지 않고, 사진 원본은 보내지 않고 인식한 글만 보내요."
+                    android:textColor="#888888"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/btnSave"
