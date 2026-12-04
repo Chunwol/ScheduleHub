@@ -187,14 +187,6 @@
                     style="@style/MoaField"
                     android:hint="openai/gpt-4o-mini"
                     android:inputType="text" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="클라우드를 쓰려면 API 키가 꼭 필요해요. 키 없이는 클라우드로 저장되지 않고, 사진 원본은 보내지 않고 인식한 글만 보내요."
-                    android:textColor="#888888"
-                    android:textSize="12sp" />
             </LinearLayout>
 
             <Button
