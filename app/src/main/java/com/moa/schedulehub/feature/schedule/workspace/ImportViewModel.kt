@@ -123,11 +123,12 @@ class ImportViewModel(app: Application): AndroidViewModel(app) {
                 if(ticket!=generation)return@launch
                 if(smartValue!=null && smartValue.events.isNotEmpty()) {
 
-                    val merged=fieldCorrector.activity(ActivityExtractor.merge(extracted,smartValue,recognized,LocalDate.now()))
+                    val combined=ActivityExtractor.merge(extracted,smartValue,recognized,LocalDate.now())
+                    val merged=if(smartValue.summaryTrusted)combined else fieldCorrector.activity(combined)
                     mutable.update{current->ImportDraftNames.automatic(current,merged.title).copy(refining=false,progress=null,aiOutcome=AiOutcome.COMPLETE,summary=merged.summary,
                         rows=merged.events.sortedBy{it.startAt ?: java.time.LocalDateTime.MAX}.mapIndexed{i,e->
                         val existing=if(i<quick.events.size)current.rows.getOrNull(i)else null
-                        if(existing?.edited==true)existing else ImportRow(schedule(e,merged.summary),existing?.selected ?: !e.needsReview)
+                        if(existing?.edited==true)existing else ImportRow(schedule(e,merged.summary),existing?.selected?.takeUnless{smartValue.summaryTrusted} ?: !e.needsReview)
                     }+current.rows.drop(quick.events.size).filter{it.edited},notice=documentText?.notice ?: "정리가 끝났어요. 원문을 확인한 뒤 저장해 주세요.")}
                 } else mutable.update{it.copy(refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,notice=documentText?.notice ?: (if(smart!=null && smartError==null)"AI가 이 자료에서 날짜가 있는 일정을 찾지 못했어요. 일정은 직접 추가해 주세요." else "AI 보완을 완료하지 못해 읽어낸 초안을 유지했어요. 원문과 함께 확인하고 저장할 수 있어요."+(smartError?.let{"  (사유: "+it.take(120)+")"}.orEmpty())))}
             } catch(e: TimeoutCancellationException){if(ticket==generation)mutable.update{it.copy(working=false,refining=false,progress=null,aiOutcome=AiOutcome.DRAFT_ONLY,notice="AI 정리가 오래 걸려 읽어낸 초안을 유지했어요. 직접 확인하고 저장할 수 있어요.")}}

@@ -68,8 +68,8 @@ class OpenRouterEventExtractor(
                 ask(prompt)
             }
             recordModelTrace(diagnostics, ModelResponseTrace(name, prompt, raw))
-            onProgress("AI 결과를 원문과 대조하고 있어요")
-            Result.success(ActivityExtractor.requireUsefulModelResult(ActivityExtractor.parse(raw, source, today, trustSummary = true), source, today))
+            onProgress("AI 결과를 정리하고 있어요")
+            Result.success(ActivityExtractor.cloud(raw, source))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

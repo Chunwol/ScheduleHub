@@ -258,6 +258,17 @@ object ActivityExtractor {
         }
         return ActivityExtraction(obj.optString("title"),safeSummary(obj.optString("summary"),source.text,trustSummary),events,trustSummary)
     }
+    fun cloud(raw: String, source: RecognizedText): ActivityExtraction {
+        val obj = JSONObject(LlmJsonParser.extractObject(raw) ?: "{}")
+        val array = obj.optJSONArray("events")
+        val events = (0 until (array?.length() ?: 0)).mapNotNull { index ->
+            val event = LlmJsonParser.parse(array!!.optJSONObject(index)?.toString() ?: return@mapNotNull null, source.text)
+            val start = event.startAt ?: return@mapNotNull null
+            if (event.title.isNullOrBlank()) return@mapNotNull null
+            event.copy(endAt = event.endAt?.takeIf { !it.isBefore(start) }, timeSpecified = start.toLocalTime() != java.time.LocalTime.MIDNIGHT)
+        }
+        return ActivityExtraction(obj.optString("title").trim(), safeSummary(obj.optString("summary"), source.text, true), events, true)
+    }
 
     internal fun requireUsefulModelResult(value:ActivityExtraction,source:RecognizedText,today:LocalDate):ActivityExtraction {
         val scoped=CalendarSourceScope.calendar(source)
@@ -269,6 +280,7 @@ object ActivityExtractor {
         return if(usable==value.events)value else value.copy(events=usable)
     }
     fun merge(quick: ActivityExtraction, smart: ActivityExtraction, source: RecognizedText, today: LocalDate): ActivityExtraction {
+        if (smart.summaryTrusted && smart.events.isNotEmpty()) return smart.copy(title = smart.title.ifBlank { quick.title })
         val reference=KoreanDateParser.referenceDate(source.text,today)
         val grounding=ModelScheduleEvidence(source,today)
         val remaining = smart.events.mapNotNull(grounding::find).toMutableList()
