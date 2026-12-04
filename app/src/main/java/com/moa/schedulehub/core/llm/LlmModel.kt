@@ -5,13 +5,12 @@ import com.moa.schedulehub.BuildConfig
 /**
  * 기기 안에서 돌릴 모델 목록.
  *
- * 모델은 **APK 안에 넣어 배포한다.** 사용자가 따로 받거나 로그인할 일이 없고,
- * 인터넷이 없어도 설치 직후부터 AI 인식이 된다.
+ * 모델 파일은 선택적으로 APK에 포함하거나 사용자가 가져올 수 있다.
  *
  * 파일은 HuggingFace litert-community 저장소의 `.task` 파일이다(MediaPipe 용).
  * 같은 저장소의 `.litertlm` 은 LiteRT-LM 용이고, 칩셋 이름이 붙은 파일은 그 NPU 전용이라 안 쓴다.
  *
- * 크기는 받은 파일에서 직접 확인한 값이다. 설치할 때 이 크기와 다르면 깨진 파일로 보고 쓰지 않는다.
+ * Gemma 기준 크기·해시는 config/model-assets.json에서 읽는다. 실험용 변형의 크기는 비교 용도로 남겨 둔다.
  */
 enum class LlmModel(
     val displayName: String,
@@ -32,7 +31,7 @@ enum class LlmModel(
     GEMMA3_1B(
         displayName = "Gemma 3 1B (int4)",
         fileName = "gemma3-1b-it-int4.task",
-        expectedBytes = 554_661_243L,
+        expectedBytes = 0L,
     ),
     /** 공개 배포용 확정 모델이 아니다. 별도 내부 테스트 APK에서만 선택한다. */
     HYPERCLOVA_1_5B(

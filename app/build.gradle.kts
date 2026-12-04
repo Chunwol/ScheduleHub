@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -34,7 +36,9 @@ android {
     kotlinOptions { jvmTarget = "11" }
     buildFeatures { viewBinding = true; buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true }
-    sourceSets["main"].assets.srcDirs(rootProject.file("bundled-model"), rootProject.file("bundled-ocr"))
+    // Gemma 는 설치 파일에 넣지 않는다. 사용자가 받은 .task 파일을 AI 설정에서 가져온다.
+    // config 는 모델 크기·SHA-256 메타데이터(model-assets.json)를 앱에서 읽기 위해 넣는다.
+    sourceSets["main"].assets.srcDirs(rootProject.file("bundled-ocr"), rootProject.file("config"))
     androidResources { noCompress += listOf("task", "onnx") }
 }
 
@@ -42,17 +46,32 @@ val verifyBundledModels by tasks.registering {
     group = "verification"
     description = "배포 빌드에 필요한 기기 내 모델 파일을 확인합니다."
     doLast {
-        val required = mapOf(
-            "bundled-model/models/gemma3-1b-it-int4.task" to 554_661_243L,
-            "bundled-ocr/ocr/det/inference.onnx" to 4_826_518L,
-            "bundled-ocr/ocr/rec/inference.onnx" to 13_418_787L,
-            "bundled-ocr/ocr/digits/inference.onnx" to 7_848_423L,
-        )
-        required.forEach { (path, bytes) ->
-            check(rootProject.file(path).length() == bytes) { "모델을 준비하세요: $path (docs/SETUP.md 참고)" }
+        val entries = (groovy.json.JsonSlurper().parse(rootProject.file("config/model-assets.json")) as? List<*>)
+            ?.map { it as? Map<*, *> ?: error("모델 메타데이터 항목 형식이 올바르지 않습니다") }
+            ?: error("모델 메타데이터 목록 형식이 올바르지 않습니다")
+        val includeGemma = providers.gradleProperty("schedulehub.requireModels").orNull == "true"
+        val required = entries.filter { entry ->
+            val path = entry["path"] as? String ?: error("모델 경로가 없습니다")
+            path.startsWith("bundled-ocr/") || (includeGemma && path == "bundled-model/models/gemma3-1b-it-int4.task")
         }
-        listOf("det", "rec", "digits").forEach { name ->
-            check(rootProject.file("bundled-ocr/ocr/$name/inference.yml").isFile) { "OCR 설정 없음: $name" }
+        check(required.any { (it["path"] as? String)?.startsWith("bundled-ocr/") == true }) { "OCR 메타데이터가 없습니다" }
+        required.forEach { entry ->
+            val path = entry["path"] as? String ?: error("모델 경로가 없습니다")
+            val file = rootProject.file(path)
+            val bytes = (entry["bytes"] as? Number)?.toLong() ?: error("모델 크기가 없습니다: $path")
+            val sha256 = entry["sha256"] as? String ?: error("모델 SHA-256이 없습니다: $path")
+            check(file.isFile && file.length() == bytes) { "모델을 준비하세요: $path (${bytes} bytes)" }
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+            check(actual == sha256) { "모델 SHA-256이 다릅니다: $path" }
         }
         check(rootProject.file("bundled-ocr/ocr/LICENSE-PaddleOCR.txt").isFile) { "OCR 라이선스 파일이 없습니다" }
     }

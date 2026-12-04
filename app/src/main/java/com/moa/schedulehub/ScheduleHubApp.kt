@@ -84,7 +84,7 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
 
     override fun onCreate() {
         super.onCreate()
-        installBundledModel()
+        verifyModelAtStartup()
         watchEvents()
     }
 
@@ -94,10 +94,10 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
      * MediaPipe 가 파일 경로만 받아서 한 번은 복사해야 한다. 첫 화면을 막지 않게 뒤에서 하고,
      * 끝나기 전에 포스터를 넣으면 규칙 기반 인식 결과만 나온다.
      */
-    private fun installBundledModel() {
+    private fun verifyModelAtStartup() {
         appScope.launch {
-            modelManager.installBundled()
-                .onFailure { Log.w(TAG, "모델 설치 못 함 (규칙 기반 인식으로 동작): ${it.message}") }
+            modelManager.verifyOrInstallAtStartup()
+                .onFailure { Log.w(TAG, "모델 확인 못 함 (규칙 기반 인식으로 동작): ${it.message}") }
         }
     }
 
@@ -143,8 +143,8 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
      * 확인 화면에서 그만큼 덜 기다린다. 실패해도 그냥 넘어간다.
      */
     override fun warmUpModel() {
-        if (!modelManager.isReady()) return
         appScope.launch {
+            if (!modelManager.isReady()) return@launch
             runCatching { onDevice.warmUp() }
                 .onFailure { Log.w(TAG, "모델 예열 실패 (그대로 진행): ${it.message}") }
         }

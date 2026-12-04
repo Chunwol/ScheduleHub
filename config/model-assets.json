@@ -6,6 +6,6 @@
   {"path":"bundled-ocr/ocr/rec/inference.yml","bytes":96039,"sha256":"f757fa1c40e99edcf27e9cce879b93eb2a51fa46f5ef39095689b8c37dd75998"},
   {"path":"bundled-ocr/ocr/digits/inference.onnx","bytes":7848423,"sha256":"b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f"},
   {"path":"bundled-ocr/ocr/digits/inference.yml","bytes":3964,"sha256":"27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067"},
-  {"path":"bundled-ocr/ocr/LICENSE-PaddleOCR.txt","bytes":11577,"sha256":"8ae60061cdd89d5b70a5d71b2816ecc0da0bee21947688bff4b39928512a45af"},
-  {"path":"bundled-ocr/ocr/provenance.json","bytes":2424,"sha256":"74f7e87818669a04e2cfef14441f04e98cbc469a43b2a2dc4fb9cc44705505ca"}
+  {"path":"bundled-ocr/ocr/LICENSE-PaddleOCR.txt","bytes":11376,"sha256":"3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e"},
+  {"path":"bundled-ocr/ocr/provenance.json","bytes":822,"sha256":"67385e963499f63f0766fd4311c02f33f43bbb0d58876687da9fdc070338bb0f"}
 ]
