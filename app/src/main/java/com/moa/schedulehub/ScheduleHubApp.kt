@@ -102,12 +102,6 @@ class ScheduleHubApp : Application(), CaptureEntryPoint, ScheduleEntryPoint {
         }
     }
 
-    private suspend fun cleanupPosters(events: List<com.moa.schedulehub.core.model.ScheduleEvent>) {
-        runCatching { imageStore.cleanupOrphans(events.mapNotNull { it.imageUri }.toSet()) }
-            .onSuccess { if (it > 0) Log.i(TAG, "남은 포스터 사진 ${it}장 정리") }
-            .onFailure { Log.w(TAG, "포스터 정리 실패: ${it.message}") }
-    }
-
     override fun warmUpModel() {
         appScope.launch {
             if (!modelManager.isReady()) return@launch

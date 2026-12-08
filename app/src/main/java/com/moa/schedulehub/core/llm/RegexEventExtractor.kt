@@ -122,8 +122,6 @@ class RegexEventExtractor : EventExtractor {
     }
 }
 
-internal fun textLine(text: String, height: Int = 0, top: Int = 0) = TextLine(text, height, top)
-
 interface EventExtractor {
 
     val name: String

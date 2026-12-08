@@ -81,16 +81,6 @@ fun Workspace.monthStats(month: YearMonth, now: LocalDateTime = LocalDateTime.no
     )
 }
 
-data class DayGroup(val date: LocalDate, val events: List<ScheduleEvent>)
-
-fun groupByStartDay(events: List<ScheduleEvent>, newestFirst: Boolean = false): List<DayGroup> {
-    val groups = events
-        .filter { it.startAt != null }
-        .groupBy { it.startAt!!.toLocalDate() }
-        .map { (date, list) -> DayGroup(date, list.sortedBy { it.startAt }) }
-    return if (newestFirst) groups.sortedByDescending { it.date } else groups.sortedBy { it.date }
-}
-
 object MonthGrid {
 
     const val WEEKS = 6

@@ -46,7 +46,6 @@ data class WorkspaceState(
         val phase = it.phase(now)
         (it.isVisible || phase.isFinished) && eventFilter?.matches(phase) != false
     }.let { if (eventFilter == EventFilter.DONE) it.sortedByDescending { e -> e.startAt } else it.sortedBy { e -> e.startAt } }
-    val dayGroups get() = groupByStartDay(listEvents, newestFirst = eventFilter == EventFilter.DONE)
     val activityCards get() = workspace.activitySummaries(activityFilter, category, query, now)
     val activities get() = activityCards.map { it.activity }
     val stats get() = workspace.monthStats(month, now)
